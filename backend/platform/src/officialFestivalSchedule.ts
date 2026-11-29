@@ -79,8 +79,9 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
     const afterText = plainText(afterHeading);
     const nextDateIndex = afterText.search(datePattern);
     const currentDetails = nextDateIndex >= 0 ? afterText.slice(0, nextDateIndex) : afterText;
-    const description = (currentDetails.split(/Add to My Plan|Time to be announced|Flagship/)[0] ?? '').trim().slice(0, 700);
-    const venueMatch = currentDetails.match(/\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
+    const descriptionEnd = venueMatch?.index ?? currentDetails.length;
+    const descriptionText = currentDetails.slice(0, descriptionEnd);
+    const description = (descriptionText.split(/Add to My Plan|Time to be announced|Flagship/)[0] ?? '').trim().slice(0, 700);
     const timeMatches = Array.from(prelude.matchAll(timePattern));
     const imageMatches = Array.from(prelude.matchAll(imagePattern));
     const imageValue = imageMatches[imageMatches.length - 1]?.[1];
