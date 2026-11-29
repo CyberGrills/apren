@@ -48,8 +48,10 @@ function isoDate(value: string): string | null {
   const match = value.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(20\d{2})\b/i);
   if (!match) return null;
   const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-  const month = months.indexOf(match[2].toLowerCase()) + 1;
-  return month ? `${match[3]}-${String(month).padStart(2, '0')}-${match[1].padStart(2, '0')}` : null;
+  const [, day, monthName, year] = match;
+  if (!day || !monthName || !year) return null;
+  const month = months.indexOf(monthName.toLowerCase()) + 1;
+  return month ? `${year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}` : null;
 }
 
 export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEvent[] {
@@ -57,10 +59,13 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
   const events: OfficialFestivalEvent[] = [];
   for (let index = 0; index < headings.length; index += 1) {
     const match = headings[index];
+    if (!match?.[1]) continue;
     const title = plainText(match[1]);
     if (!title || /flagship events|ibom christmas unplugged/i.test(title)) continue;
-    const sectionStart = index === 0 ? 0 : (headings[index - 1].index ?? 0) + headings[index - 1][0].length;
-    const sectionEnd = index + 1 < headings.length ? (headings[index + 1].index ?? html.length) : html.length;
+    const previousHeading = index > 0 ? headings[index - 1] : undefined;
+    const nextHeading = index + 1 < headings.length ? headings[index + 1] : undefined;
+    const sectionStart = previousHeading ? (previousHeading.index ?? 0) + previousHeading[0].length : 0;
+    const sectionEnd = nextHeading?.index ?? html.length;
     const section = html.slice(sectionStart, sectionEnd);
     const text = plainText(section);
     const dateMatch = text.match(/\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\b/i);
@@ -68,7 +73,7 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
     if (!date) continue;
     const titleOffset = Math.max(0, text.toLowerCase().lastIndexOf(title.toLowerCase()));
     const afterTitle = text.slice(titleOffset + title.length, titleOffset + title.length + 900);
-    const description = afterTitle.split(/Add to My Plan|Time to be announced|Flagship/)[0].trim().slice(0, 700);
+    const description = (afterTitle.split(/Add to My Plan|Time to be announced|Flagship/)[0] ?? '').trim().slice(0, 700);
     const venueMatch = afterTitle.match(/\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
     const timeMatch = afterTitle.match(/\b(?:\d{1,2}(?::\d{2})?\s?(?:AM|PM))\b/i);
     const imageMatch = section.match(/<(?:img|source)\b[^>]*(?:src|srcset)=["']([^"'\s,]+)["'][^>]*>/i);
@@ -78,7 +83,7 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
       description: description || 'Event details published by the official festival programme.',
       venue: venueMatch ? plainText(venueMatch[0]) : 'See official programme',
       time: timeMatch?.[0] ?? null,
-      image: imageMatch ? absoluteAsset(imageMatch[1]) : null,
+      image: imageMatch?.[1] ? absoluteAsset(imageMatch[1]) : null,
       sourceUrl: SOURCE_URL,
     });
   }
