@@ -53,35 +53,36 @@ function isoDate(value: string): string | null {
 }
 
 export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEvent[] {
+  const headings = Array.from(html.matchAll(/<h[1-6]\\b[^>]*>([\\s\\S]*?)<\\/h[1-6]>/gi));
   const events: OfficialFestivalEvent[] = [];
-  const heading = /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi;
-  for (const match of html.matchAll(heading)) {
+  for (let index = 0; index < headings.length; index += 1) {
+    const match = headings[index];
     const title = plainText(match[1]);
     if (!title || /flagship events|ibom christmas unplugged/i.test(title)) continue;
-    const start = Math.max(0, (match.index ?? 0) - 2600);
-    const end = Math.min(html.length, (match.index ?? 0) + match[0].length + 1800);
-    const context = html.slice(start, end);
-    const text = plainText(context);
-    const dateMatch = text.match(/\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\b/i);
+    const headingStart = match.index ?? 0;
+    const sectionStart = index === 0 ? 0 : (headings[index - 1].index ?? 0) + headings[index - 1][0].length;
+    const sectionEnd = index + 1 < headings.length ? (headings[index + 1].index ?? html.length) : html.length;
+    const section = html.slice(sectionStart, sectionEnd);
+    const text = plainText(section);
+    const dateMatch = text.match(/\\b\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\b/i);
     const date = dateMatch ? isoDate(dateMatch[0]) : null;
     if (!date) continue;
-    const titleIndex = text.toLowerCase().lastIndexOf(title.toLowerCase());
-    const beforeTitle = titleIndex >= 0 ? text.slice(Math.max(0, titleIndex - 900), titleIndex) : text;
-    const afterTitle = titleIndex >= 0 ? text.slice(titleIndex + title.length, titleIndex + title.length + 900) : text;
+    const titleOffset = Math.max(0, text.toLowerCase().lastIndexOf(title.toLowerCase()));
+    const afterTitle = text.slice(titleOffset + title.length, titleOffset + title.length + 900);
     const description = afterTitle.split(/Add to My Plan|Time to be announced|Flagship/)[0].trim().slice(0, 700);
-    const venueMatch = afterTitle.match(/\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
-    const timeMatch = afterTitle.match(/\b(?:\d{1,2}(?::\d{2})?\s?(?:AM|PM))\b/i);
-    const imageMatch = context.match(/<(?:img|source)\b[^>]*(?:src|srcset)=["']([^"'\s,]+)["'][^>]*>/i);
-    const image = imageMatch ? absoluteAsset(imageMatch[1]) : null;
+    const venueMatch = afterTitle.match(/\\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
+    const timeMatch = afterTitle.match(/\\b(?:\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM))\\b/i);
+    const imageMatch = section.match(/<(?:img|source)\\b[^>]*(?:src|srcset)=["']([^"'\\s,]+)["'][^>]*>/i);
     events.push({
       date,
       title,
       description: description || 'Event details published by the official festival programme.',
       venue: venueMatch ? plainText(venueMatch[0]) : 'See official programme',
       time: timeMatch?.[0] ?? null,
-      image,
+      image: imageMatch ? absoluteAsset(imageMatch[1]) : null,
       sourceUrl: SOURCE_URL,
     });
+    void headingStart;
   }
   return events.filter((event, index, all) =>
     all.findIndex((candidate) => candidate.date === event.date && candidate.title === event.title) === index,
