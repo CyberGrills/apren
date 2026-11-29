@@ -53,7 +53,7 @@ function isoDate(value: string): string | null {
 }
 
 export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEvent[] {
-  const headings = Array.from(html.matchAll(/<h[1-6]\\b[^>]*>([\\s\\S]*?)<\\/h[1-6]>/gi));
+  const headings = Array.from(html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi));
   const events: OfficialFestivalEvent[] = [];
   for (let index = 0; index < headings.length; index += 1) {
     const match = headings[index];
@@ -63,15 +63,15 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
     const sectionEnd = index + 1 < headings.length ? (headings[index + 1].index ?? html.length) : html.length;
     const section = html.slice(sectionStart, sectionEnd);
     const text = plainText(section);
-    const dateMatch = text.match(/\\b\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\b/i);
+    const dateMatch = text.match(/\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\b/i);
     const date = dateMatch ? isoDate(dateMatch[0]) : null;
     if (!date) continue;
     const titleOffset = Math.max(0, text.toLowerCase().lastIndexOf(title.toLowerCase()));
     const afterTitle = text.slice(titleOffset + title.length, titleOffset + title.length + 900);
     const description = afterTitle.split(/Add to My Plan|Time to be announced|Flagship/)[0].trim().slice(0, 700);
-    const venueMatch = afterTitle.match(/\\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
-    const timeMatch = afterTitle.match(/\\b(?:\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM))\\b/i);
-    const imageMatch = section.match(/<(?:img|source)\\b[^>]*(?:src|srcset)=["']([^"'\\s,]+)["'][^>]*>/i);
+    const venueMatch = afterTitle.match(/\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
+    const timeMatch = afterTitle.match(/\b(?:\d{1,2}(?::\d{2})?\s?(?:AM|PM))\b/i);
+    const imageMatch = section.match(/<(?:img|source)\b[^>]*(?:src|srcset)=["']([^"'\s,]+)["'][^>]*>/i);
     events.push({
       date,
       title,
