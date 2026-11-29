@@ -17,6 +17,8 @@ test('parses organiser event titles, dates, venues, descriptions and official ar
     </article>`;
   const events = parseOfficialFestivalSchedule(html);
   assert.equal(events.length, 2);
+  assert.ok(events[0]);
+  assert.ok(events[1]);
   assert.equal(events[0].date, '2026-11-30');
   assert.equal(events[0].title, 'Opening Ceremony');
   assert.equal(events[0].image, 'https://ibomfest.akwaibomstate.gov.ng/media/opening.jpg');
@@ -30,5 +32,6 @@ test('rejects unrelated image hosts and ignores headings without event dates', (
     <h2>Flagship Events</h2>`;
   const events = parseOfficialFestivalSchedule(html);
   assert.equal(events.length, 1);
+  assert.ok(events[0]);
   assert.equal(events[0].image, null);
 });
