@@ -154,7 +154,7 @@ export function IbomFestivalEvents() {
           <button type="button" className="btn btn-secondary" onClick={() => { setQuery(''); setMonth('all'); }}>Clear filters</button>
         </div>
       )}
-      <p className="ibom-events-disclosure">Event information is synchronised from the official Ibom Festival programme when available. Source: <a href="https://ibomfest.akwaibomstate.gov.ng/schedule" target="_blank" rel="noopener noreferrer">Ibom Festival schedule</a>. If the source is unavailable, 7EVEN shows its bundled programme and identifies that it may be out of date. 7EVEN is an independent discovery platform and does not sell tickets or represent the organisers.</p>
+      <p className="ibom-events-disclosure">Event information is synchronised from the official Ibom Festival programme when available. Source: <a href="https://ibomfest.akwaibomstate.gov.ng/schedule" rel="noopener noreferrer">Ibom Festival schedule</a>. If the source is unavailable, 7EVEN shows its bundled programme and identifies that it may be out of date. 7EVEN is an independent discovery platform and does not sell tickets or represent the organisers.</p>
     </section>
   );
 }
