@@ -59,7 +59,6 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
     const match = headings[index];
     const title = plainText(match[1]);
     if (!title || /flagship events|ibom christmas unplugged/i.test(title)) continue;
-    const headingStart = match.index ?? 0;
     const sectionStart = index === 0 ? 0 : (headings[index - 1].index ?? 0) + headings[index - 1][0].length;
     const sectionEnd = index + 1 < headings.length ? (headings[index + 1].index ?? html.length) : html.length;
     const section = html.slice(sectionStart, sectionEnd);
@@ -82,7 +81,6 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
       image: imageMatch ? absoluteAsset(imageMatch[1]) : null,
       sourceUrl: SOURCE_URL,
     });
-    void headingStart;
   }
   return events.filter((event, index, all) =>
     all.findIndex((candidate) => candidate.date === event.date && candidate.title === event.title) === index,
