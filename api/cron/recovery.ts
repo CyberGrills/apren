@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import type { Pool } from 'pg';
-import { createPool } from '../../backend/platform/src/db.ts';
+import { createPool, getDatabaseConnectionString } from '../../backend/platform/src/db.ts';
 import { ProviderRegistry } from '../../backend/platform/src/providerRegistry.ts';
 import {
   isAuthorizedCronRequest,
@@ -29,7 +29,7 @@ export default async function handler(req: CronRequest, res: CronResponse) {
     });
   }
 
-  if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) {
+  if (!getDatabaseConnectionString()) {
     return res.status(503).json({ error: { code: 'DATABASE_NOT_CONFIGURED' } });
   }
 

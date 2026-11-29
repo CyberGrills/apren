@@ -62,11 +62,11 @@ export function IbomFestivalEvents() {
     ...(event.time ? { time: event.time } : {}),
   })) ?? events, [liveSchedule]);
   const months = useMemo(() => [{ value: 'all', label: 'All dates' }, ...Array.from(new Set(sourceEvents.map((event) => event.date.slice(0, 7)))).sort().map((value) => ({ value, label: new Intl.DateTimeFormat('en-NG', { month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(value + '-01T12:00:00+01:00')) }))], [sourceEvents]);
-  const visibleEvents = useMemo(() => sourceEvents.filter((event) => {
+  const visibleEvents = sourceEvents.filter((event) => {
     const matchesMonth = month === 'all' || event.date.startsWith(month);
     const haystack = [event.title, event.description, event.venue].join(' ').toLocaleLowerCase();
     return matchesMonth && haystack.includes(query.trim().toLocaleLowerCase());
-  }), [month, query]);
+  });
 
   return (
     <section className="ibom-events-section" id="ibom-festival-events" aria-labelledby="ibom-events-title">
@@ -154,7 +154,7 @@ export function IbomFestivalEvents() {
           <button type="button" className="btn btn-secondary" onClick={() => { setQuery(''); setMonth('all'); }}>Clear filters</button>
         </div>
       )}
-      <p className="ibom-events-disclosure">Event information is synchronised from the official Ibom Festival programme when available. Source: <a href="https://ibomfest.akwaibomstate.gov.ng/schedule" target="_blank" rel="noopener noreferrer">Ibom Festival schedule</a>. If the source is unavailable, 7EVEN shows its bundled programme and identifies that it may be out of date. 7EVEN is an independent discovery platform and does not sell tickets or represent the organisers.</p>
+      <p className="ibom-events-disclosure">Event information is synchronised from the official Ibom Festival programme when available. Source: <a href="https://ibomfest.akwaibomstate.gov.ng/schedule" rel="noopener noreferrer">Ibom Festival schedule</a>. If the source is unavailable, 7EVEN shows its bundled programme and identifies that it may be out of date. 7EVEN is an independent discovery platform and does not sell tickets or represent the organisers.</p>
     </section>
   );
 }
