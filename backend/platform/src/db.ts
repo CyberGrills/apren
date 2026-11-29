@@ -38,8 +38,15 @@ function connectionOptions(connectionString: string): {
   };
 }
 
+export function getDatabaseConnectionString(): string | undefined {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (databaseUrl) return databaseUrl;
+  const postgresUrl = process.env.POSTGRES_URL?.trim();
+  return postgresUrl || undefined;
+}
+
 export function createPool(
-  connectionString = process.env.DATABASE_URL ?? process.env.POSTGRES_URL,
+  connectionString = getDatabaseConnectionString(),
   options: { max?: number } = {},
 ): Pool {
   if (!connectionString) throw new Error('DATABASE_URL or POSTGRES_URL is required.');
