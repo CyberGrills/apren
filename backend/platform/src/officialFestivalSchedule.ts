@@ -55,11 +55,11 @@ function isoDate(value: string): string | null {
 }
 
 export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEvent[] {
-  const headings = Array.from(html.matchAll(/<h[1-6]\\b[^>]*>([\\s\\S]*?)<\\/h[1-6]>/gi));
+  const headings = Array.from(html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi));
   const events: OfficialFestivalEvent[] = [];
-  const datePattern = /\\b\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\b/gi;
-  const imagePattern = /<(?:img|source)\\b[^>]*(?:src|srcset)=[\"']([^\"'\\s,]+)[\"'][^>]*>/gi;
-  const timePattern = /\\b(?:\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM))\\b/gi;
+  const datePattern = /\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\b/gi;
+  const imagePattern = /<(?:img|source)\b[^>]*(?:src|srcset)=[\"']([^\"'\s,]+)[\"'][^>]*>/gi;
+  const timePattern = /\b(?:\d{1,2}(?::\d{2})?\s?(?:AM|PM))\b/gi;
   for (let index = 0; index < headings.length; index += 1) {
     const heading = headings[index];
     if (!heading?.[1]) continue;
@@ -80,7 +80,7 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
     const nextDateIndex = afterText.search(datePattern);
     const currentDetails = nextDateIndex >= 0 ? afterText.slice(0, nextDateIndex) : afterText;
     const description = (currentDetails.split(/Add to My Plan|Time to be announced|Flagship/)[0] ?? '').trim().slice(0, 700);
-    const venueMatch = currentDetails.match(/\\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
+    const venueMatch = currentDetails.match(/\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
     const timeMatches = Array.from(prelude.matchAll(timePattern));
     const imageMatches = Array.from(prelude.matchAll(imagePattern));
     const imageValue = imageMatches[imageMatches.length - 1]?.[1];
