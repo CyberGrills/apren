@@ -114,6 +114,18 @@ test('Uyo hotel directory seeds 20 non-bookable profiles and authorised owners c
     const uyoHotels = directory.data.listings.filter((listing) => listing.name !== 'Kiniz Apartments and Hotel' && listing.name !== '1401 Luxury Apartments');
     assert.equal(uyoHotels.length, 20);
     assert.ok(!uyoHotels.some((listing) => /kiniz|1401/i.test(listing.name)));
+    const sourceFreshness = await one<{ total: number; falselyChecked: number }>(
+      pool,
+      `SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE source_checked_at IS NOT NULL)::int AS "falselyChecked"
+         FROM seven.discovery_listings
+        WHERE kind='STAY' AND state_name='Akwa Ibom' AND city='Uyo'
+          AND display_name = ANY($1::text[])`,
+      [uyoHotels.map((listing) => listing.name)],
+    );
+    assert.equal(sourceFreshness?.total, 20);
+    assert.equal(sourceFreshness?.falselyChecked, 0,
+      'Importing source references must not pretend the sources were checked at migration time.');
     const madina = uyoHotels.find((listing) => listing.name === 'Madina Hotels & Residences');
     assert.ok(madina);
     assert.equal(madina.claimable, true);
