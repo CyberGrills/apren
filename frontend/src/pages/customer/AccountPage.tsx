@@ -1,6 +1,6 @@
 import type { Benefit, CustomerOverview, Reward, Trade } from '@7even/contracts';
 import { ArrowUpRight, Gift, Repeat2, Wallet } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { EmptyState, ErrorNotice, Loading, StatusBadge, useFeedback } from '../../components/ui.tsx';
 import { useSession } from '../../context/SessionContext.tsx';
@@ -25,7 +25,8 @@ const headings: Record<AccountTab, { eyebrow: string; title: string; description
 export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
   const { user } = useSession();
   const language = useSevenLanguage();
-  const { data, loading, error, reload } = useApi<CustomerOverview>(user ? '/me/overview' : null);
+  const needsOverview = tab !== 'profile';
+  const { data, loading, error, reload } = useApi<CustomerOverview>(user && needsOverview ? '/me/overview' : null);
   const rewards = useApi<Reward[]>(user && tab === 'wallet' ? '/rewards' : null);
   const heading = language === 'pcm' ? {
     bookings: { eyebrow: 'Your stays', title: 'Your next enjoyment dey here.', description: 'See your hotel and apartment bookings, plus their current status.' },
@@ -50,7 +51,7 @@ export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
             {language === 'pcm' ? 'Find your next place' : 'Find your next plan'} <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
-        <nav className="customer-tabs" aria-label="Your account">
+        <nav className="customer-tabs" aria-label="Your account sections">
           {[
             ['profile', 'Profile'],
             ['bookings', 'Bookings'],
@@ -64,15 +65,15 @@ export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
             </NavLink>
           ))}
         </nav>
-        {loading && <Loading />}
-        {error && <ErrorNotice message={error} retry={reload} />}
+        {tab === 'profile' && user && <div className="customer-content"><ProfileView user={user} /></div>}
+        {needsOverview && loading && <Loading />}
+        {needsOverview && error && <ErrorNotice message={error} retry={reload} />}
         {!user && (
           <p>{language === 'pcm' ? 'Sign in make you see your account.' : 'Sign in to see your account.'} <Link to="/login">Sign in</Link></p>
         )}
-        {data && user && (
+        {needsOverview && data && user && (
           <div className="customer-content">
             {tab === 'bookings' && <BookingList reservations={data.reservations} reload={reload} />}
-            {tab === 'profile' && <ProfileView user={user} />}
             {tab === 'activity' && <ActivityView notifications={data.notifications} reload={reload} />}
             {tab === 'wallet' && (
               <WalletView
@@ -192,6 +193,11 @@ function ExchangeView({ benefits, trades, userId, reload }: { benefits: Benefit[
   const { showSuccess } = useFeedback();
   const transferable = benefits.filter(item => item.transferable && item.status === 'AVAILABLE');
   const [benefitId, setBenefitId] = useState(transferable[0]?.id ?? '');
+  useEffect(() => {
+    if (!transferable.some((benefit) => benefit.id === benefitId)) {
+      setBenefitId(transferable[0]?.id ?? '');
+    }
+  }, [benefitId, transferable]);
   const [recipientEmail, setRecipientEmail] = useState('');
   const [requestedBenefitId, setRequestedBenefitId] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
