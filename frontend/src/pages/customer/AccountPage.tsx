@@ -1,5 +1,5 @@
 import type { Benefit, CustomerOverview, Reward, Trade } from '@7even/contracts';
-import { ArrowUpRight, Gift, Repeat2, Wallet } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarDays, CircleUserRound, Coins, Gift, Repeat2, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { EmptyState, ErrorNotice, Loading, StatusBadge, useFeedback } from '../../components/ui.tsx';
@@ -51,16 +51,23 @@ export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
           </Link>
         </div>
         <nav className="customer-tabs" aria-label="Your account">
-          {[
-            ['profile', 'Profile'],
-            ['bookings', 'Bookings'],
-            ['wallet', 'Points wallet'],
-            ['benefits', 'Benefits'],
-            ['exchange', 'Exchange'],
-            ['activity', 'Updates'],
-          ].map(([value, label]) => (
-            <NavLink key={value} to={`/app/${value}`} aria-current={value === tab ? 'page' : undefined}>
-              {label}
+          {([
+            { value: 'profile', label: 'Profile', Icon: CircleUserRound },
+            { value: 'bookings', label: 'Bookings', Icon: CalendarDays },
+            { value: 'wallet', label: 'Points & wallet', Icon: Coins, to: '/app/points' },
+            { value: 'benefits', label: 'Benefits', Icon: Gift },
+            { value: 'exchange', label: 'Exchange', Icon: Repeat2 },
+            { value: 'activity', label: 'Updates', Icon: Bell },
+          ] as const).map(({ value, label, Icon, to }) => (
+            <NavLink
+              key={value}
+              to={to ?? `/app/${value}`}
+              aria-current={value === tab ? 'page' : undefined}
+              aria-label={label}
+              title={label}
+            >
+              <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+              <span>{label}</span>
             </NavLink>
           ))}
         </nav>
