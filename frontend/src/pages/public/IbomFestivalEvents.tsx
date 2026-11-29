@@ -1,5 +1,5 @@
 import { CalendarDays, MapPin, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const festivalArtwork = 'https://ibomfest.akwaibomstate.gov.ng/__l5e/assets-v1/111485d1-e94f-48d5-b3b9-48dc9503935e/ibom-christmas-logo.png';
 
@@ -14,6 +14,7 @@ type FestivalEvent = {
   imageNote?: string;
   time?: string;
 };
+type LiveSchedule = { events: Array<{ date: string; title: string; description: string; venue: string; time: string | null; image: string | null }>; fetchedAt: string; season: string };
 
 const events: FestivalEvent[] = [
   { date: '2026-11-30', dateLabel: '30 November 2026', title: 'Opening Ceremony', description: 'Carnival Street Party and the unveiling of Ibom Kitchen mark the opening of the festival.', venue: 'Unity Park, Uyo', image: 'https://ibomfest.akwaibomstate.gov.ng/__l5e/assets-v1/2d5eb866-cef2-4e33-9bb0-41f0fa01219a/opening-ceremony-2026.jpg', imageAlt: 'Official Opening Ceremony poster for Ibom Christmas Unplugged 4.0' },
@@ -38,18 +39,30 @@ const events: FestivalEvent[] = [
   { date: '2026-12-31', dateLabel: '31 December 2026', title: 'Cross-Over Service', description: 'Close the year with the festival community at Unity Park.', venue: 'Unity Park, Uyo', image: 'https://ibomfest.akwaibomstate.gov.ng/__l5e/assets-v1/a83222e2-cad5-41fb-8838-8edb05ee1e70/cross-over-2026.jpg', imageAlt: 'Official Cross-Over Service poster' },
 ];
 
-const months = [
-  { value: 'all', label: 'All dates' },
-  { value: '2026-11', label: 'November' },
-  { value: '2026-12', label: 'December' },
-];
-
 export function IbomFestivalEvents() {
   const [query, setQuery] = useState('');
   const [month, setMonth] = useState('all');
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
-  const visibleEvents = useMemo(() => events.filter((event) => {
+  const [liveSchedule, setLiveSchedule] = useState<LiveSchedule | null>(null);
+  const [sourceStatus, setSourceStatus] = useState<'loading' | 'live' | 'fallback'>('loading');
+  useEffect(() => {
+    let active = true;
+    fetch('/api/events/ibom', { headers: { accept: 'application/json' } })
+      .then(async (response) => { if (!response.ok) throw new Error('Official schedule unavailable'); return response.json(); })
+      .then((payload: { data?: LiveSchedule }) => { if (!active || !payload.data || !Array.isArray(payload.data.events)) return; setLiveSchedule(payload.data); setSourceStatus('live'); })
+      .catch(() => { if (active) setSourceStatus('fallback'); });
+    return () => { active = false; };
+  }, []);
+  const sourceEvents = useMemo(() => liveSchedule?.events.map((event) => ({
+    date: event.date,
+    dateLabel: new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(event.date + 'T12:00:00+01:00')),
+    title: event.title, description: event.description, venue: event.venue,
+    image: event.image ?? festivalArtwork, imageAlt: 'Official ' + event.title + ' artwork from Ibom Festival',
+    ...(event.time ? { time: event.time } : {}),
+  })) ?? events, [liveSchedule]);
+  const months = useMemo(() => [{ value: 'all', label: 'All dates' }, ...Array.from(new Set(sourceEvents.map((event) => event.date.slice(0, 7)))).sort().map((value) => ({ value, label: new Intl.DateTimeFormat('en-NG', { month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(value + '-01T12:00:00+01:00')) }))], [sourceEvents]);
+  const visibleEvents = useMemo(() => sourceEvents.filter((event) => {
     const matchesMonth = month === 'all' || event.date.startsWith(month);
     const haystack = [event.title, event.description, event.venue].join(' ').toLocaleLowerCase();
     return matchesMonth && haystack.includes(query.trim().toLocaleLowerCase());
@@ -60,8 +73,8 @@ export function IbomFestivalEvents() {
       <div className="ibom-events-heading">
         <div>
           <p className="public-eyebrow">Official festival programme · Uyo</p>
-          <h2 id="ibom-events-title">Ibom Christmas Unplugged 4.0</h2>
-          <p>Explore all 20 flagship events announced for 30 November–31 December 2026.</p>
+          <h2 id="ibom-events-title">What’s happening in Akwa Ibom</h2>
+          <p>Explore the latest events published by the official organisers.</p>
         </div>
       </div>
       <div className="ibom-events-tools">
@@ -78,7 +91,8 @@ export function IbomFestivalEvents() {
           ))}
         </fieldset>
       </div>
-      <p className="ibom-events-count" aria-live="polite">Showing {visibleEvents.length} of 20 official events</p>
+      <p className="ibom-events-source-status" aria-live="polite">{sourceStatus === 'live' ? 'Official programme synced · ' + new Date(liveSchedule?.fetchedAt ?? '').toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) : sourceStatus === 'fallback' ? 'Showing the bundled programme; live source temporarily unavailable.' : 'Checking the official programme…'}</p>
+      <p className="ibom-events-count" aria-live="polite">Showing {visibleEvents.length} of {sourceEvents.length} official events</p>
       {visibleEvents.length ? (
         <div className="ibom-events-grid">
           {visibleEvents.map((event) => (
@@ -140,7 +154,7 @@ export function IbomFestivalEvents() {
           <button type="button" className="btn btn-secondary" onClick={() => { setQuery(''); setMonth('all'); }}>Clear filters</button>
         </div>
       )}
-      <p className="ibom-events-disclosure">Visitor entry is free according to the organisers. Explore event dates, venues and details here on 7EVEN. Times and programme details may change; 7EVEN does not sell tickets or represent the organisers.</p>
+      <p className="ibom-events-disclosure">Event information is synchronised from the official Ibom Festival programme when available. Source: <a href="https://ibomfest.akwaibomstate.gov.ng/schedule" target="_blank" rel="noopener noreferrer">Ibom Festival schedule</a>. If the source is unavailable, 7EVEN shows its bundled programme and identifies that it may be out of date. 7EVEN is an independent discovery platform and does not sell tickets or represent the organisers.</p>
     </section>
   );
 }
