@@ -273,10 +273,10 @@ export function ExplorePage() {
                   name="rooms"
                   type="number"
                   min={1}
-                  max={100}
+                  max={20}
                   step={1}
                   required
-                  defaultValue={params.get('rooms') ?? '1'}
+                  defaultValue={params.get('rooms') && Number(params.get('rooms')) >= 1 && Number(params.get('rooms')) <= 20 ? params.get('rooms')! : '1'}
                 />
               </div>
             </>
