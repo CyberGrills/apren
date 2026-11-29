@@ -67,8 +67,11 @@ export function BookingPanel({ offering }: { offering: Offering }) {
       : addDays(selectedDate || firstWindow?.serviceDate || localDateNow(), 1),
   );
   const [windowId, setWindowId] = useState(firstWindow?.id ?? '');
+  const maxQuantity = offering.kind === 'STAY'
+    ? Math.min(20, offering.capacity)
+    : Math.min(100, offering.capacity);
   const requestedRooms = Number(searchParams.get('rooms') ?? '1');
-  const initialQuantity = Number.isSafeInteger(requestedRooms) && requestedRooms >= 1 && requestedRooms <= 100
+  const initialQuantity = Number.isSafeInteger(requestedRooms) && requestedRooms >= 1 && requestedRooms <= maxQuantity
     ? String(requestedRooms)
     : '1';
   const [quantity, setQuantity] = useState(initialQuantity);
@@ -361,14 +364,14 @@ export function BookingPanel({ offering }: { offering: Offering }) {
           )}
           <Field
             label={isStay ? (pcm ? 'How many rooms?' : 'Rooms') : (pcm ? 'How many people?' : 'Guests')}
-            hint={pcm ? `You fit book up to ${Math.min(100, offering.capacity)} for one reservation.` : `Up to ${Math.min(100, offering.capacity)} per reservation.`}
+            hint={pcm ? `You fit book up to ${maxQuantity} for one reservation.` : `Up to ${maxQuantity} per reservation.`}
           >
             <input
               className="field-input"
               type="number"
               value={quantity}
               min={1}
-              max={Math.min(100, offering.capacity)}
+              max={maxQuantity}
               required
               onChange={(e) => {
                 setQuantity(e.target.value);

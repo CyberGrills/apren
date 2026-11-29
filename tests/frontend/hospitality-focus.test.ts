@@ -338,3 +338,14 @@ test('payment submission uses a synchronous ref lock to prevent rapid duplicate 
   assert.match(dialog, /submitting\.current = true/);
   assert.match(dialog, /submitting\.current = false/);
 });
+
+
+test('hotel booking room count matches the stay quote API maximum', () => {
+  const bookingPanel = source('../../frontend/src/pages/public/BookingPanel.tsx');
+  const stayBooking = source('../../backend/platform/src/stayBooking.ts');
+  assert.match(bookingPanel, /const maxQuantity = offering\.kind === 'STAY'[\s\S]*?Math\.min\(20, offering\.capacity\)/);
+  assert.match(bookingPanel, /requestedRooms <= maxQuantity/);
+  assert.match(bookingPanel, /max=\{maxQuantity\}/);
+  assert.match(bookingPanel, /Up to \$\{maxQuantity\} per reservation/);
+  assert.match(stayBooking, /rooms: z\.number\(\)\.int\(\)\.min\(1\)\.max\(20\)/);
+});
