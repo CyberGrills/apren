@@ -260,6 +260,7 @@ export function App() {
                 <Route path="/business/apply" element={<BusinessApplicationPage />} />
                 <Route path="/app/bookings" element={<AccountPage tab="bookings" />} />
                 <Route path="/app/points" element={<AccountPage tab="wallet" />} />
+                <Route path="/app/wallet" element={<AccountPage tab="wallet" />} />
                 <Route path="/app/benefits" element={<AccountPage tab="benefits" />} />
                 <Route path="/app/exchange" element={<AccountPage tab="exchange" />} />
                 <Route path="/app/profile" element={<AccountPage tab="profile" />} />
