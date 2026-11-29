@@ -55,35 +55,42 @@ function isoDate(value: string): string | null {
 }
 
 export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEvent[] {
-  const headings = Array.from(html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi));
+  const headings = Array.from(html.matchAll(/<h[1-6]\\b[^>]*>([\\s\\S]*?)<\\/h[1-6]>/gi));
   const events: OfficialFestivalEvent[] = [];
+  const datePattern = /\\b\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+20\\d{2}\\b/gi;
+  const imagePattern = /<(?:img|source)\\b[^>]*(?:src|srcset)=[\"']([^\"'\\s,]+)[\"'][^>]*>/gi;
+  const timePattern = /\\b(?:\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM))\\b/gi;
   for (let index = 0; index < headings.length; index += 1) {
-    const match = headings[index];
-    if (!match?.[1]) continue;
-    const title = plainText(match[1]);
+    const heading = headings[index];
+    if (!heading?.[1]) continue;
+    const title = plainText(heading[1]);
     if (!title || /flagship events|ibom christmas unplugged/i.test(title)) continue;
     const previousHeading = index > 0 ? headings[index - 1] : undefined;
     const nextHeading = index + 1 < headings.length ? headings[index + 1] : undefined;
-    const sectionStart = previousHeading ? (previousHeading.index ?? 0) + previousHeading[0].length : 0;
-    const sectionEnd = nextHeading?.index ?? html.length;
-    const section = html.slice(sectionStart, sectionEnd);
-    const text = plainText(section);
-    const dateMatch = text.match(/\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+20\d{2}\b/i);
-    const date = dateMatch ? isoDate(dateMatch[0]) : null;
+    const preludeStart = previousHeading ? (previousHeading.index ?? 0) + previousHeading[0].length : 0;
+    const headingStart = heading.index ?? 0;
+    const prelude = html.slice(preludeStart, headingStart);
+    const dateMatches = Array.from(prelude.matchAll(datePattern));
+    const dateText = dateMatches[dateMatches.length - 1]?.[0];
+    const date = dateText ? isoDate(dateText) : null;
     if (!date) continue;
-    const titleOffset = Math.max(0, text.toLowerCase().lastIndexOf(title.toLowerCase()));
-    const afterTitle = text.slice(titleOffset + title.length, titleOffset + title.length + 900);
-    const description = (afterTitle.split(/Add to My Plan|Time to be announced|Flagship/)[0] ?? '').trim().slice(0, 700);
-    const venueMatch = afterTitle.match(/\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
-    const timeMatch = afterTitle.match(/\b(?:\d{1,2}(?::\d{2})?\s?(?:AM|PM))\b/i);
-    const imageMatch = section.match(/<(?:img|source)\b[^>]*(?:src|srcset)=["']([^"'\s,]+)["'][^>]*>/i);
+    const headingEnd = headingStart + heading[0].length;
+    const afterHeading = html.slice(headingEnd, nextHeading?.index ?? html.length);
+    const afterText = plainText(afterHeading);
+    const nextDateIndex = afterText.search(datePattern);
+    const currentDetails = nextDateIndex >= 0 ? afterText.slice(0, nextDateIndex) : afterText;
+    const description = (currentDetails.split(/Add to My Plan|Time to be announced|Flagship/)[0] ?? '').trim().slice(0, 700);
+    const venueMatch = currentDetails.match(/\\b(?:Unity Park|Amphitheatre[^.]{0,100}|Arise Palm[^.]{0,140})/i);
+    const timeMatches = Array.from(prelude.matchAll(timePattern));
+    const imageMatches = Array.from(prelude.matchAll(imagePattern));
+    const imageValue = imageMatches[imageMatches.length - 1]?.[1];
     events.push({
       date,
       title,
       description: description || 'Event details published by the official festival programme.',
       venue: venueMatch ? plainText(venueMatch[0]) : 'See official programme',
-      time: timeMatch?.[0] ?? null,
-      image: imageMatch?.[1] ? absoluteAsset(imageMatch[1]) : null,
+      time: timeMatches[timeMatches.length - 1]?.[0] ?? null,
+      image: imageValue ? absoluteAsset(imageValue) : null,
       sourceUrl: SOURCE_URL,
     });
   }
@@ -91,7 +98,6 @@ export function parseOfficialFestivalSchedule(html: string): OfficialFestivalEve
     all.findIndex((candidate) => candidate.date === event.date && candidate.title === event.title) === index,
   );
 }
-
 export async function getOfficialFestivalSchedule(fetcher: typeof fetch = fetch) {
   const response = await fetcher(SOURCE_URL, {
     headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': '7EVEN-Events-Indexer/1.0 (+https://apren.vercel.app)' },
