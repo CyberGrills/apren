@@ -54,14 +54,14 @@ export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
           {([
             { value: 'profile', label: 'Profile', Icon: CircleUserRound },
             { value: 'bookings', label: 'Bookings', Icon: CalendarDays },
-            { value: 'wallet', label: 'Points & wallet', Icon: Coins, to: '/app/points' },
+            { value: 'wallet', label: 'Points & wallet', Icon: Coins },
             { value: 'benefits', label: 'Benefits', Icon: Gift },
             { value: 'exchange', label: 'Exchange', Icon: Repeat2 },
             { value: 'activity', label: 'Updates', Icon: Bell },
-          ] as const).map(({ value, label, Icon, to }) => (
+          ] as const).map(({ value, label, Icon }) => (
             <NavLink
               key={value}
-              to={to ?? `/app/${value}`}
+              to={value === 'wallet' ? '/app/points' : `/app/${value}`}
               aria-current={value === tab ? 'page' : undefined}
               aria-label={label}
               title={label}
