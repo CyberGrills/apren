@@ -110,15 +110,26 @@ test('customer wallet, benefits and exchange routes expose existing reward opera
   assert.ok(account.includes("api('/trades'"));
 });
 
-test('customer account navigation exposes points wallet, benefits and exchange', () => {
-  assert.ok(account.includes("['profile', 'Profile']"));
-  assert.ok(account.includes("['bookings', 'Bookings']"));
-  assert.ok(account.includes("['wallet', 'Points wallet']"));
-  assert.ok(account.includes("['benefits', 'Benefits']"));
-  assert.ok(account.includes("['exchange', 'Exchange']"));
-  assert.ok(account.includes("['activity', 'Updates']"));
+test('customer account navigation exposes every page with a matching icon and mobile-friendly labels', () => {
+  for (const value of ['profile', 'bookings', 'wallet', 'benefits', 'exchange', 'activity']) {
+    assert.ok(account.includes(`value: '${value}'`));
+  }
+  for (const icon of ['CircleUserRound', 'CalendarDays', 'Coins', 'Gift', 'Repeat2', 'Bell']) {
+    assert.ok(account.includes(icon));
+  }
+  assert.ok(account.includes('Points & wallet'));
   assert.ok(account.includes('Points are earned after an eligible booking is completed'));
   assert.ok(account.includes('does not exchange cash, foreign currency or cryptocurrency'));
+  assert.ok(app.includes('path="/app/wallet" element={<AccountPage tab="wallet" />}'));
+  const customerStyles = source('../../frontend/src/styles/customer.css');
+  assert.match(customerStyles, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(customerStyles, /customer-tabs a:focus-visible/);
+});
+
+test('stay search room limit matches the reservation API maximum', () => {
+  assert.match(explore, /id="explore-rooms"[\s\S]*?max=\{20\}/);
+  const stayBooking = source('../../backend/platform/src/stayBooking.ts');
+  assert.match(stayBooking, /rooms: z\.number\(\)\.int\(\)\.min\(1\)\.max\(20\)/);
 });
 
 test('checkout shows service fees separately when the quote includes one', () => {
