@@ -54,7 +54,7 @@ export function IbomFestivalEvents() {
       .catch(() => { if (active) setSourceStatus('fallback'); });
     return () => { active = false; };
   }, []);
-  const sourceEvents = useMemo(() => liveSchedule?.events.map((event) => ({
+  const sourceEvents = useMemo<FestivalEvent[]>(() => liveSchedule?.events.map((event) => ({
     date: event.date,
     dateLabel: new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(event.date + 'T12:00:00+01:00')),
     title: event.title, description: event.description, venue: event.venue,
