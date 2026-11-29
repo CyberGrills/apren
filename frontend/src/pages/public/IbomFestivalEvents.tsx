@@ -73,8 +73,8 @@ export function IbomFestivalEvents() {
       <div className="ibom-events-heading">
         <div>
           <p className="public-eyebrow">Official festival programme · Uyo</p>
-          <h2 id="ibom-events-title">Ibom Christmas Unplugged 4.0</h2>
-          <p>Explore all 20 flagship events announced for 30 November–31 December 2026.</p>
+          <h2 id="ibom-events-title">What’s happening in Akwa Ibom</h2>
+          <p>Explore the latest events published by the official organisers.</p>
         </div>
       </div>
       <div className="ibom-events-tools">
