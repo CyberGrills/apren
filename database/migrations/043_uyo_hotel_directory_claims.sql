@@ -52,7 +52,7 @@ ON CONFLICT (kind,display_name,state_name,city) DO UPDATE SET
   listing_status='DIRECTORY_ONLY',
   is_bookable=false,
   details=EXCLUDED.details,
-  source_checked_at=now(),
+  source_checked_at=NULL,
   updated_at=now()
 WHERE seven.discovery_listings.claimed_business_id IS NULL;
 
@@ -93,7 +93,7 @@ SET image_url='https://madinahr.com/storage/imgi-9-entrance-day-1.jpg',
         jsonb_build_object('category','FOOD_AND_DRINK','name','Fine dining','description','Listed on Madina official website; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),
+    source_checked_at=NULL,
     updated_at=now()
 WHERE kind='STAY'
   AND display_name='Madina Hotels & Residences'
@@ -124,7 +124,7 @@ SET address_text='Unit B, Plot 29-34, Chief Odion/Donald Etiebet Streets, off Tu
         jsonb_build_object('category','ROOM_FEATURES','name','Television','description','Listed on Ceedapeg official website; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Ceedapeg Hotels' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -152,7 +152,7 @@ SET address_text='10 Udo-Udoma Avenue, off Oron Road, Uyo, Akwa Ibom State, Nige
         jsonb_build_object('category','ROOM_FEATURES','name','Electric kettle','description','Listed on Vinpy Hotels official website; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Vinpy Hotels' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -182,7 +182,7 @@ SET address_text='37 General Edet Akpan Avenue (Four Lane), Uyo, Akwa Ibom State
         jsonb_build_object('category','FOOD_AND_DRINK','name','Village/native kitchen','description','Listed in Monty Suites official corporate profile; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Monty Suites Uyo' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -212,7 +212,7 @@ SET address_text='Plot 70-73 Unit K, Ewet Housing Estate, opposite 4 Lanes, Uyo,
         jsonb_build_object('category','ROOM_FEATURES','name','Kitchenette in selected apartments','description','Listed on Villa Hilton official website; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Villa Hilton Hotels & Apartments' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -238,7 +238,7 @@ SET address_text='2B Udouweme Street, off Abak Road, Uyo, Akwa Ibom State, Niger
         jsonb_build_object('category','TRANSPORT','name','Airport pickup','description','Listed on Gladmann Hotel official website; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Gladmann Hotel' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -256,7 +256,7 @@ SET source_name='Prosperous Royal official website and 7EVEN hotel proposal',
         jsonb_build_object('category','SAFETY','name','Secure environment','description','Listed on Prosperous Royal official website; confirm before activation.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Prosperous Royal Hotel and Resort Center' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -281,7 +281,7 @@ SET source_name='Havilah Towers official room categories, facilities pages and 7
         jsonb_build_object('category','EVENTS','name','Banquet facilities','description','Listed on 7EVEN uploaded Havilah flyer; property confirmation required.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Havilah Towers and Gold Suites' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
@@ -305,12 +305,12 @@ SET source_name='Merry Spill official website and uploaded media archive',
         jsonb_build_object('category','PARKING','name','Free on-site parking','description','Reported by a third-party booking profile; hotel owner must confirm.','accessType','INCLUDED')
       )
     ),
-    source_checked_at=now(),updated_at=now()
+    source_checked_at=NULL,updated_at=now()
 WHERE kind='STAY' AND display_name='Merry Spill Hotel and Apartment' AND claimed_business_id IS NULL;
 
 UPDATE seven.discovery_listings
 SET address_text='33 Samuel Effanga Crescent, Osong Ama Estate Road, Uyo 520102, Akwa Ibom State, Nigeria',
     area='Osong Ama Estate',
-    source_checked_at=now(),
+    source_checked_at=NULL,
     updated_at=now()
 WHERE kind='STAY' AND display_name='Merry Spill Hotel and Apartment' AND claimed_business_id IS NULL;
