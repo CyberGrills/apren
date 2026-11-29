@@ -8,7 +8,8 @@ test.describe('Android-sized Things to do experience', () => {
   });
   test('event cards adapt to Android viewport widths without clipping or horizontal overflow', async ({ page }) => {
     await page.goto('/explore?kind=EXPERIENCE');
-    await expect(page.getByRole('heading', { name: 'Ibom Christmas Unplugged 4.0' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What’s happening in Akwa Ibom' })).toBeVisible();
+    await expect(page.locator('.ibom-event-time').first()).toHaveText('Time to be announced');
 
     for (const width of [320, 360, 393, 412, 480, 600]) {
       await page.setViewportSize({ width, height: 850 });
@@ -63,6 +64,7 @@ test.describe('Android-sized Things to do experience', () => {
     await expect(page.getByText('Showing 1 of 20 official events')).toBeVisible();
     const eventCard = page.locator('.ibom-event-card').filter({ has: page.getByRole('heading', { name: 'Ibom Air Day' }) });
     await expect(eventCard).toBeVisible();
+    await expect(eventCard.locator('.ibom-event-time')).toHaveText('Time to be announced');
     await eventCard.getByRole('button', { name: 'View event on 7EVEN' }).click();
     await expect(eventCard.getByText('Date:')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
