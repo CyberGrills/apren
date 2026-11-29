@@ -140,7 +140,7 @@ export function IbomFestivalEvents() {
                     <p><strong>Date:</strong> {event.dateLabel}</p>
                     <p><strong>Venue:</strong> {event.venue}</p>
                     <p><strong>Time:</strong> {event.time ?? 'To be announced by the organisers'}</p>
-                    <p><strong>Entry:</strong> Free for visitors</p>
+                    <p><strong>Entry:</strong> Visitor entry is free. Free for visitors.</p>
                   </div>
                 )}
                 <p className="ibom-event-credit">Official artwork supplied by the Ibom Christmas Unplugged Media Centre.</p>
