@@ -65,13 +65,28 @@ export async function paymentOptions(
         Number(a.payment_provider_id) === providerIds[id] &&
         Number(a.execution_mode_id) === modeFor(id),
     );
+  const production = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  const sandboxTester = Boolean(await one(
+    pool,
+    'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+    [actor.id],
+  ));
+  const productionDemoAllowed = production &&
+    process.env.OPAY_SANDBOX_PRODUCTION_DEMO === 'true' &&
+    sandboxTester &&
+    source instanceof ProviderRegistry &&
+    source.available('opay');
   const existing = await one(
     pool,
     'SELECT payment_attempt_id FROM seven.payment_attempts WHERE reservation_id=$1 ORDER BY created_at LIMIT 1',
     [r.id],
   );
-  const selectedFiatProvider: PaymentProviderId = eligible('opay') ? 'opay' : route.provider;
-  const available = eligible(selectedFiatProvider);
+  const mappedOpayEligible = !production && eligible('opay');
+  const selectedFiatProvider: PaymentProviderId =
+    productionDemoAllowed || mappedOpayEligible ? 'opay' : route.provider;
+  const available = selectedFiatProvider === 'opay'
+    ? productionDemoAllowed || mappedOpayEligible
+    : eligible(selectedFiatProvider);
   const gateway =
     source instanceof ProviderRegistry
       ? source.crypto
@@ -134,12 +149,25 @@ export async function checkout(
     await reservationAccess(db, actor, r);
     if (r.status !== 'HELD' || !r.holdExpiresAt || Date.parse(r.holdExpiresAt) - Date.now() < 60000)
       return fail(409, 'HOLD_EXPIRED', 'This hold is too close to expiry. Request a new quote.');
+    const production = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+    const sandboxTester = Boolean(await one(
+      db,
+      'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+      [actor.id],
+    ));
+    const productionDemoAllowed = production &&
+      process.env.OPAY_SANDBOX_PRODUCTION_DEMO === 'true' &&
+      sandboxTester &&
+      source instanceof ProviderRegistry &&
+      source.available('opay');
     const previous = await one(
       db,
       'SELECT * FROM seven.payment_attempts WHERE reservation_id=$1 ORDER BY created_at LIMIT 1',
       [reservationId],
     );
     if (previous) {
+      if (production && previous.provider_details?.sandboxTest === true && !productionDemoAllowed)
+        return fail(403, 'SANDBOX_ACCESS_REVOKED', 'This sandbox checkout is no longer enabled for this account.');
       const savedProvider = providerCode(previous.payment_provider_id);
       const savedMethod = savedProvider === 'crypto' ? 'USDC_BASE' : 'FIAT';
       if (savedMethod !== input.method)
@@ -169,21 +197,32 @@ export async function checkout(
           [r.businessId, providerIds.opay],
         )
       : null;
-    const opayReady = Boolean(
-      opayAccount && Number(opayAccount.execution_mode_id) === executionModeIds.opay &&
+    const mappedOpayReady = Boolean(
+      !production && opayAccount &&
+      Number(opayAccount.execution_mode_id) === executionModeIds.opay &&
       source instanceof ProviderRegistry && source.available('opay'),
     );
+    const opayReady = productionDemoAllowed || mappedOpayReady;
     const providerId: PaymentProviderId =
       input.method === 'USDC_BASE' ? 'crypto' : opayReady ? 'opay' : route.provider;
     const mode = paymentMode(source, providerId);
-    const account = providerId === 'opay' ? opayAccount : business
-      ? await one(
-          db,
-          `SELECT * FROM seven.business_payment_accounts WHERE business_id=$1 AND payment_provider_id=$2 AND workflow_state_id=${sid('APPROVED')}`,
-          [r.businessId, providerIds[providerId]],
-        )
-      : null;
-    if (!account || Number(account.execution_mode_id) !== executionModeIds[mode])
+    const account = providerId === 'opay'
+      ? opayAccount ?? (productionDemoAllowed ? {
+          account_code: process.env.OPAY_SANDBOX_MERCHANT_ID!,
+          revision: 0,
+          details: {},
+        } : null)
+      : business
+        ? await one(
+            db,
+            `SELECT * FROM seven.business_payment_accounts WHERE business_id=$1 AND payment_provider_id=$2 AND workflow_state_id=${sid('APPROVED')}`,
+            [r.businessId, providerIds[providerId]],
+          )
+        : null;
+    if (
+      !account ||
+      (!productionDemoAllowed && Number(account.execution_mode_id) !== executionModeIds[mode])
+    )
       return fail(
         409,
         'PAYMENTS_UNAVAILABLE',
@@ -230,8 +269,11 @@ export async function checkout(
         {
           mode,
           checkoutDispatched: true,
-          settlementAccount: account.details.settlementAccount ?? null,
-          settlementBankCode: account.details.settlementBankCode ?? null,
+          sandboxTest: mode === 'opay',
+          sandboxScope: mode === 'opay' ? (productionDemoAllowed ? 'production-demo-allowlist' : 'non-production') : null,
+          testAccountId: productionDemoAllowed ? actor.id : null,
+          settlementAccount: account.details?.settlementAccount ?? null,
+          settlementBankCode: account.details?.settlementBankCode ?? null,
         },
         providerIds[providerId],
         providerId === 'crypto' ? 2 : 1,
