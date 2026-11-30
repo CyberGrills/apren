@@ -98,7 +98,7 @@ test('public directory renders canonical business profiles separately from booki
   assert.match(directoryRoute, /false AS bookable/);
   assert.match(directoryRoute, /REVIEW_REQUIRED/);
   assert.match(directoryPage, /listing\.kind !== 'STAY'/);
-  assert.match(businessCard, /No published offering is attached to this business yet\. Booking is disabled\./);
+  assert.match(businessCard, /Contact the business using the options above to request a reservation/);
   assert.match(businessCard, /Property evidence requires review/);
 });
 
@@ -367,7 +367,7 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(businessCard, /Directory only/);
   assert.match(businessCard, /Property evidence requires review/);
-  assert.match(businessCard, /Booking is disabled/);
+  assert.match(businessCard, /eligible published offering and live inventory are available/);
   assert.match(listingCard, /Not bookable or payable through 7even yet/);
 });
 
