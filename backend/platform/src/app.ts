@@ -2285,11 +2285,13 @@ export function createApp(options: AppOptions = {}) {
       );
       if (!grant)
         grant = await one<{ tester_id: string }>(
+          db,
           'INSERT INTO seven.opay_sandbox_testers(tester_id,user_id,granted_by,reason) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING tester_id',
           [randomUUID(), user.user_id, actor.id, input.reason],
         );
       if (!grant)
         grant = await one<{ tester_id: string }>(
+          db,
           'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
           [user.user_id],
         );
