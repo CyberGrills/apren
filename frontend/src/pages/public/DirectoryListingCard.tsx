@@ -101,7 +101,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           </a>
         )}
         {listing.imageSourceUrl && (
-          <a className="seven-directory-photo-credit" href={listing.imageSourceUrl} target="_blank" rel="noreferrer noopener}>
+          <a className="seven-directory-photo-credit" href={listing.imageSourceUrl} target="_blank" rel="noreferrer noopener">
             Photo: {listing.imageSourceName}
           </a>
         )}
