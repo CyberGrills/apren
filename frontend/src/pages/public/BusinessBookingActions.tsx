@@ -23,7 +23,7 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
   const whatsappDigits = (business.contactWhatsapp ?? '').replace(/\D/g, '');
   const whatsappIsValid = /^\+?[1-9]\d{7,14}$/.test((business.contactWhatsapp ?? '').replace(/[\s()-]/g, ''));
   const bookingEmail = business.contactEmail?.trim();
-  const validBookingEmail = bookingEmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(bookingEmail) ? bookingEmail : null;
+  const validBookingEmail = bookingEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bookingEmail) ? bookingEmail : null;
   const website = webUrl(business.websiteUrl);
   const bookingPage = webUrl(business.officialBookingUrl);
   const subject = encodeURIComponent('Booking enquiry — ' + business.name + ' via 7EVEN');
