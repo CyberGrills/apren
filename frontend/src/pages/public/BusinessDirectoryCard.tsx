@@ -116,7 +116,7 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
           </p>
         )}
         <p className="seven-directory-disclaimer">
-          Contact the business using the options above to request a reservation. A 7EVEN instant booking is available only when an eligible published offering and live inventory are available.
+          Request through 7EVEN using the button above. The business must confirm availability, final price, and terms before payment.
         </p>
       </div>
     </article>
