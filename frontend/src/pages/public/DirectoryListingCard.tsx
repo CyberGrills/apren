@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { getDirectorySourceFreshness, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { OfflineSaveButton } from '../../components/OfflineSaveButton.tsx';
 import { BusinessBookingActions } from './BusinessBookingActions.tsx';
@@ -14,6 +14,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
   const imageUrls = [...new Set([listing.imageUrl, ...(listing.galleryImageUrls ?? [])].filter(Boolean))];
   const [activeImage, setActiveImage] = useState(0);
+  const touchStartX = useRef<number | null>(null);
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const availableImages = imageUrls.filter((url) => !failedImages.includes(url));
   const selectedImageIndex = Math.min(activeImage, Math.max(0, availableImages.length - 1));
@@ -24,7 +25,19 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
   return (
     <article className="seven-directory-card">
       {selectedImage ? (
-        <div className="seven-directory-gallery">
+        <div
+          className="seven-directory-gallery"
+          onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
+          onTouchEnd={(event) => {
+            const start = touchStartX.current;
+            const end = event.changedTouches[0]?.clientX;
+            touchStartX.current = null;
+            if (start === null || end === undefined || availableImages.length < 2) return;
+            const distance = end - start;
+            if (Math.abs(distance) < 40) return;
+            setActiveImage((current) => (current + (distance < 0 ? 1 : -1) + availableImages.length) % availableImages.length);
+          }}
+        >
           <a
             className="seven-directory-image-link"
             href={listing.imageSourceUrl || listing.sourceUrl || selectedImage}
