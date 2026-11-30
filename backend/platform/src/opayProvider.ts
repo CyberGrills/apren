@@ -20,7 +20,7 @@ const text = (value: unknown, field: string): string => {
 };
 function integer(value: unknown, field: string): number {
   const token = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value;
-  if (typeof token !== 'string' || !/^(0|[1-9]\\d{0,15})$/.test(token))
+  if (typeof token !== 'string' || !/^(0|[1-9]\d{0,15})$/.test(token))
     throw new Error(`OPay returned an invalid ${field}.`);
   const amount = BigInt(token);
   if (amount > BigInt(Number.MAX_SAFE_INTEGER))
@@ -98,7 +98,7 @@ export class OpaySandboxProvider implements PaymentProvider {
     this.merchantId = options.merchantId;
     this.callbackUrl = options.callbackUrl;
     this.transport = options.transport ?? fetch;
-    if (!this.publicKey || !this.secretKey || !/^\\d{8,20}$/.test(this.merchantId))
+    if (!this.publicKey || !this.secretKey || !/^\d{8,20}$/.test(this.merchantId))
       throw new Error('OPay sandbox credentials are incomplete.');
     const callback = new URL(this.callbackUrl);
     if (callback.protocol !== 'https:' || callback.username || callback.password)
