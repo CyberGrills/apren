@@ -116,9 +116,7 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
           </p>
         )}
         <p className="seven-directory-disclaimer">
-          {profile.hasPublishedOffering
-            ? 'This directory card cannot start a booking. Current authoritative inventory must still pass the server-side eligibility check.'
-            : 'No published offering is attached to this business yet. Booking is disabled.'}
+          Contact the business using the options above to request a reservation. A 7EVEN instant booking is available only when an eligible published offering and live inventory are available.
         </p>
       </div>
     </article>
