@@ -63,10 +63,10 @@ export function EmptyState({
 export function ErrorNotice({ message, retry }: { message: string; retry?: () => void }) {
   return <ErrorPopup message={message} retry={retry} />;
 }
-export function Loading({ inline = false, label = 'Loading 7even' }: { inline?: boolean; label?: string }) {
+export function Loading({ inline = false, fullscreen = false, label = 'Loading 7even' }: { inline?: boolean; fullscreen?: boolean; label?: string }) {
   return (
     <div
-      className={inline ? 'seven-loading seven-loading-inline' : 'seven-loading seven-loading-screen'}
+      className={fullscreen ? 'seven-loading seven-loading-screen' : 'seven-loading seven-loading-inline'}
       role="status"
       aria-label={label}
       aria-live="polite"
