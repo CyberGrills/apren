@@ -13,8 +13,10 @@ import {
   useFeedback,
 } from '../../components/ui.tsx';
 import { api, ApiError } from '../../lib/api.ts';
-import { friendlyDate } from '../public/PublicShell.tsx';
+import { friendlyDate, localDateNow } from '../public/PublicShell.tsx';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
+
+type BookingFilter = 'ALL' | 'UPCOMING' | 'PAST' | 'CANCELLED';
 
 export function BookingList({
   reservations,
@@ -31,6 +33,32 @@ export function BookingList({
   const [busy, setBusy] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<BookingFilter>('ALL');
+  const [search, setSearch] = useState('');
+  const today = localDateNow();
+  const isCancelled = (reservation: Reservation) => ['CANCELLED', 'EXPIRED'].includes(reservation.status);
+  const isPast = (reservation: Reservation) => reservation.status === 'FULFILLED' || (!isCancelled(reservation) && (reservation.endDate ?? reservation.startDate) < today);
+  const counts: Record<BookingFilter, number> = {
+    ALL: reservations.length,
+    UPCOMING: reservations.filter((reservation) => !isCancelled(reservation) && !isPast(reservation)).length,
+    PAST: reservations.filter((reservation) => !isCancelled(reservation) && isPast(reservation)).length,
+    CANCELLED: reservations.filter(isCancelled).length,
+  };
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleReservations = reservations
+    .filter((reservation) => {
+      if (filter === 'UPCOMING' && (isCancelled(reservation) || isPast(reservation))) return false;
+      if (filter === 'PAST' && (isCancelled(reservation) || !isPast(reservation))) return false;
+      if (filter === 'CANCELLED' && !isCancelled(reservation)) return false;
+      return !normalizedSearch || [reservation.title, reservation.city, reservation.reference]
+        .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+    })
+    .sort((a, b) => {
+      const aPast = isPast(a) || isCancelled(a);
+      const bPast = isPast(b) || isCancelled(b);
+      if (aPast !== bPast) return Number(aPast) - Number(bPast);
+      return aPast ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate);
+    });
   const attempt = useRef<Record<string, string>>({});
   function key(action: string) {
     attempt.current[action] ??= crypto.randomUUID();
@@ -83,8 +111,34 @@ export function BookingList({
   return (
     <>
       {error && !cancel && <ErrorNotice message={error} retry={reload} />}
+      <section className="customer-booking-tools" aria-label={pcm ? 'Find your bookings' : 'Find your bookings'}>
+        <label className="customer-booking-search">
+          <span>{pcm ? 'Search bookings' : 'Search bookings'}</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={pcm ? 'Hotel, city or reference' : 'Hotel, city or reference'}
+          />
+        </label>
+        <div className="customer-booking-filters" role="group" aria-label="Filter bookings">
+          {(['ALL', 'UPCOMING', 'PAST', 'CANCELLED'] as const).map((value) => (
+            <button key={value} type="button" className={filter === value ? 'active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              <span>{value === 'ALL' ? 'All' : value === 'UPCOMING' ? 'Upcoming' : value === 'PAST' ? (pcm ? 'Don pass' : 'Past') : 'Cancelled'}</span>
+              <span className="customer-booking-filter-count">{counts[value]}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      {!visibleReservations.length ? (
+        <EmptyState
+          title={normalizedSearch ? (pcm ? 'No booking match wetin you search.' : 'No bookings match your search.') : (filter === 'UPCOMING' ? 'No upcoming bookings' : filter === 'PAST' ? 'No past bookings yet' : 'No cancelled bookings')}
+          description={normalizedSearch ? 'Try another hotel name, city or booking reference.' : 'Your bookings will appear here when they match this section.'}
+          action={<button type="button" className="btn btn-secondary" onClick={() => { setFilter('ALL'); setSearch(''); }}>Show all bookings</button>}
+        />
+      ) : (
       <div className="customer-bookings">
-        {reservations.map((reservation) => (
+        {visibleReservations.map((reservation) => (
           <article className="customer-booking" key={reservation.id}>
             {reservation.image ? (
               <img src={reservation.image} alt="" width="400" height="300" loading="lazy" />
@@ -200,6 +254,7 @@ export function BookingList({
           </article>
         ))}
       </div>
+      )}
       {paying && <PaymentMethodDialog reservation={paying} onClose={() => setPaying(null)} />}
       {cancel && (
         <Modal
