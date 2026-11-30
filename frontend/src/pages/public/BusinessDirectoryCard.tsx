@@ -1,5 +1,6 @@
 import type { DirectoryKind, DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { OfflineSaveButton } from '../../components/OfflineSaveButton.tsx';
+import { BusinessBookingActions } from './BusinessBookingActions.tsx';
 
 export interface BusinessDirectoryProfile {
   id: string;
@@ -18,6 +19,10 @@ export interface BusinessDirectoryProfile {
   listingStatus: 'DIRECTORY_ONLY';
   bookable: false;
   hasPublishedOffering: boolean;
+  contactPhone?: string | null;
+  contactWhatsapp?: string | null;
+  contactEmail?: string | null;
+  websiteUrl?: string | null;
 }
 
 const categoryLabel: Record<DirectoryKind, string> = {
@@ -98,6 +103,13 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
         <p className="seven-directory-description">
           {profile.description ?? 'Original profile details are being restored from the submitted business record.'}
         </p>
+        <BusinessBookingActions business={{
+          name: profile.name,
+          contactPhone: profile.contactPhone,
+          contactWhatsapp: profile.contactWhatsapp,
+          contactEmail: profile.contactEmail,
+          websiteUrl: profile.websiteUrl,
+        }} />
         {profile.kind === 'STAY' && profile.verificationStatus === 'REVIEW_REQUIRED' && (
           <p className="seven-business-directory-warning">
             Property evidence requires review. This is not a verified 7even stay.
