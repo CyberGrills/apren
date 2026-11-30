@@ -120,11 +120,11 @@ test('business directory cards expose working contact-to-book actions without im
   assert.match(directory, /bookable: true/);
   assert.match(directory, /galleryImageUrls/);
   assert.match(directory, /https:\/\/wa\.me\/2349130805610/);
-  assert.match(actions, /bookingActionLabel/);
-  assert.match(listingCard, /External booking available/);
-  assert.match(listingCard, /Book this room/);
+  assert.match(actions, /Your request goes to 7EVEN first/);
+  assert.match(listingCard, /Request through 7EVEN/);
+  assert.match(listingCard, /Request this room/);
   assert.match(listingCard, /note\.roomType/);
-  assert.match(listingCard, /hotel’s official WhatsApp booking channel/);
+  assert.match(listingCard, /Booking requests start with 7EVEN/);
   assert.match(directory, /First Star Hotel/);
 });
 
@@ -376,8 +376,8 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(businessCard, /Directory only/);
   assert.match(businessCard, /Property evidence requires review/);
-  assert.match(businessCard, /eligible published offering and live inventory are available/);
-  assert.match(listingCard, /Not bookable or payable through 7EVEN yet/);
+  assert.match(businessCard, /Request through 7EVEN using the button above/);
+  assert.match(listingCard, /Request booking through 7EVEN/);
 });
 
 test('payment submission uses a synchronous ref lock to prevent rapid duplicate checkout requests', () => {
