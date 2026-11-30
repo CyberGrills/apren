@@ -223,6 +223,31 @@ test('multi-provider PostgreSQL API, upgrade and financial invariants', {
     await friend.login('friend@seven.test');
     const hostUser = await host.login('host@seven.test');
     await admin.login('admin@seven.test');
+    await t.test('admin can grant and revoke OPay sandbox access for multiple customer accounts', async () => {
+      const first = await admin.request<{ testerId: string }>('/admin/payment-sandbox/testers', 'POST', {
+        email: 'guest@seven.test',
+        reason: 'Investor presentation sandbox test account',
+      });
+      assert.equal(first.status, 200, JSON.stringify(first));
+      assert.ok(first.data.testerId);
+      const second = await admin.request<{ testerId: string }>('/admin/payment-sandbox/testers', 'POST', {
+        email: 'friend@seven.test',
+        reason: 'Investor presentation sandbox test account',
+      });
+      assert.equal(second.status, 200, JSON.stringify(second));
+      assert.ok(second.data.testerId);
+      const listed = await admin.request<Array<{ testerId: string; revokedAt: string | null }>>('/admin/payment-sandbox/testers');
+      assert.equal(listed.status, 200, JSON.stringify(listed));
+      assert.ok(listed.data.some((item) => item.testerId === first.data.testerId && item.revokedAt === null));
+      assert.ok(listed.data.some((item) => item.testerId === second.data.testerId && item.revokedAt === null));
+      const forbidden = await guest.request('/admin/payment-sandbox/testers');
+      assert.equal(forbidden.status, 403);
+      const revoked = await admin.request('/admin/payment-sandbox/testers/' + first.data.testerId + '/revoke', 'POST', {
+        reason: 'Investor testing access ended',
+      });
+      assert.equal(revoked.status, 200, JSON.stringify(revoked));
+      assert.equal(revoked.data.active, false);
+    });
     const payer = privateKeyToAccount(generatePrivateKey());
 
     async function hold(totalMinor: string): Promise<C.Reservation> {
