@@ -49,7 +49,7 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
         </a>
       )}
       {validBookingEmail && (
-        <a className="btn btn-secondary" href={'mailto:' + encodeURIComponent(validBookingEmail) + '?subject=' + subject + '&body=' + body}>
+        <a className="btn btn-secondary" href={'mailto:' + validBookingEmail + '?subject=' + subject + '&body=' + body}>
           Email booking request
         </a>
       )}
