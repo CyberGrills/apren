@@ -56,5 +56,5 @@ test('green editorial image alt text and source register describe the forest-pat
 test('document metadata does not promise booking or rewards before partner confirmation', () => {
   const description = document.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
   assert.match(description, /only after the partner confirms availability/i);
-  assert.doesNotMatch(description, /\\breserve\\b|\\bearn points\\b|\\bcompleted visits\\b/i);
+  assert.doesNotMatch(description, /\breserve\b|\bearn points\b|\bcompleted visits\b/i);
 });
