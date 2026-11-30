@@ -97,7 +97,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
                   <span className="seven-directory-rate-booking">
                     <strong>{note.rate}</strong>
-                    <a className="btn btn-secondary" href={'mailto:7seven.com.ng@gmail.com?subject=' + encodeURIComponent('Booking request — ' + listing.name + ' via 7EVEN') + '&body=' + encodeURIComponent('Hello 7EVEN, please request the ' + note.roomType + ' at the published reference rate ' + note.rate + ' from ' + listing.name + '.\n\nPreferred dates:\nNumber of guests:\nPlease confirm current availability, final price, and terms. I understand this is a request only, not a confirmed reservation.')}>Request this room</a>
+                    <a className="btn btn-secondary" href="#seven-booking-request">Request this room</a>
                   </span>
                 </li>
               ))}
@@ -121,8 +121,13 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             ))}
           </section>
         )}
+        <div id="seven-booking-request">
         <BusinessBookingActions business={{
+          id: listing.id,
           name: listing.name,
+          category: listing.kind,
+          city: listing.city,
+          state: listing.state,
           contactPhone: listing.contactPhone,
           contactWhatsapp: listing.contactWhatsapp,
           contactEmail: listing.contactEmail,
@@ -132,7 +137,8 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           officialRoomsUrl: listing.officialRoomsUrl,
           bookingActionLabel: listing.bookingActionLabel,
         }} />
-        <p className="seven-directory-disclaimer">{listing.bookingMode === 'EXTERNAL' ? 'Booking requests start with 7EVEN. We forward the request to the business, which must confirm availability, final price, and terms before payment. This is not an instant reservation.' : 'Request booking through 7EVEN. The business must confirm availability, final price, and terms before payment; sending a request does not confirm a reservation.'}</p>
+        </div>
+        <p className="seven-directory-disclaimer">Your request is stored in 7EVEN for follow-up. The business must confirm availability, final price, and terms before payment; submitting a request does not confirm a reservation.</p>
       </div>
     </article>
   );
