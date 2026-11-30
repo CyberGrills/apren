@@ -190,9 +190,8 @@
   flex: 0 0 auto;
 }
 
-.seven-loading-inline .seven-loading-draw path,
-.seven-loading-inline .brand {
-  animation-duration: 1.35s;
+.seven-loading-inline .seven-loading-draw path {
+  animation-duration: 1.2s;
 }
 
 .seven-skeleton {
