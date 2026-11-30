@@ -39,7 +39,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
       <div className="seven-directory-card-body">
         <div className="seven-directory-card-meta">
           <span>{categoryLabel[listing.kind]}</span>
-          <span>{listing.bookingMode === 'EXTERNAL' ? 'External booking available' : 'Directory listing'}</span>
+          <span>'Request through 7EVEN'</span>
         </div>
         <h3>{listing.name}</h3>
         <p className="seven-directory-location">
@@ -96,9 +96,10 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
               {listing.publishedRateNotes.map((note) => (
                 <li key={`${note.source}:${note.roomType}`}>
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
-                  <span className="seven-directory-rate-booking"><strong>{note.rate}</strong>{listing.bookingMode === 'EXTERNAL' && roomBookingPhone && (
-                    <a className="btn btn-secondary" href={'https://wa.me/' + roomBookingPhone + '?text=' + encodeURIComponent('Hello Merry Spill, I found you on 7EVEN and would like to book the ' + note.roomType + ' at the published price ' + note.rate + '. Please confirm availability for my dates, the final total, and payment instructions.')} target="_blank" rel="noopener noreferrer">Book this room</a>
-                  )}</span>
+                  <span className="seven-directory-rate-booking">
+                    <strong>{note.rate}</strong>
+                    <a className="btn btn-secondary" href={'mailto:7seven.com.ng@gmail.com?subject=' + encodeURIComponent('Booking request — ' + listing.name + ' via 7EVEN') + '&body=' + encodeURIComponent('Hello 7EVEN, please request the ' + note.roomType + ' at the published reference rate ' + note.rate + ' from ' + listing.name + '.\n\nPreferred dates:\nNumber of guests:\nPlease confirm current availability, final price, and terms. I understand this is a request only, not a confirmed reservation.')}>Request this room</a>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -132,7 +133,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           officialRoomsUrl: listing.officialRoomsUrl,
           bookingActionLabel: listing.bookingActionLabel,
         }} />
-        <p className="seven-directory-disclaimer">{listing.bookingMode === 'EXTERNAL' ? 'External booking: your request opens the hotel’s official WhatsApp booking channel. The hotel confirms room availability, final price, payment instructions, and reservation status directly. This is not an instant 7EVEN inventory confirmation.' : 'Not bookable or payable through 7EVEN yet. Use the official or marketplace booking flow for date-specific rates and payment protections.'}</p>
+        <p className="seven-directory-disclaimer">{listing.bookingMode === 'EXTERNAL' ? 'Booking requests start with 7EVEN. We forward the request to the business, which must confirm availability, final price, and terms before payment. This is not an instant reservation.' : 'Request booking through 7EVEN. The business must confirm availability, final price, and terms before payment; sending a request does not confirm a reservation.'}</p>
       </div>
     </article>
   );
