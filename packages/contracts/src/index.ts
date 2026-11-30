@@ -207,12 +207,12 @@ export const subaccountInput = z
     provider: z.enum(['flutterwave', 'paystack', 'opay']).default('flutterwave'),
     subaccountCode: z
       .string()
-      .regex(/^(?:(RS_|ACCT_)[A-Za-z0-9_]+|\\d{8,20})$/)
+      .regex(/^(?:(RS_|ACCT_)[A-Za-z0-9_]+|\d{8,20})$/)
       .max(100),
     accountLabel: z.string().trim().min(3).max(100),
   })
   .superRefine((value, context) => {
-    if (value.provider === 'opay' ? !/^\\d{8,20}$/.test(value.subaccountCode) : !value.subaccountCode.startsWith(value.provider === 'paystack' ? 'ACCT_' : 'RS_'))
+    if (value.provider === 'opay' ? !/^\d{8,20}$/.test(value.subaccountCode) : !value.subaccountCode.startsWith(value.provider === 'paystack' ? 'ACCT_' : 'RS_'))
       context.addIssue({
         code: 'custom',
         path: ['subaccountCode'],
