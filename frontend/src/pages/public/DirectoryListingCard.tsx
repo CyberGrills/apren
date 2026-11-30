@@ -115,7 +115,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
         )}
 
         {listing.galleryImageUrls && listing.galleryImageUrls.length > 1 && (
-          <div className="seven-business-photo-thumbnails" aria-label={`${listing.name} additional property photos`}>
+          <div className="seven-business-photo-thumbnails" role="group" aria-label={`${listing.name} additional property photos`}>
             {listing.galleryImageUrls.slice(1, 4).map((url, index) => (
               <img key={url} src={url} alt={`${listing.name} property view ${index + 2}`} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
             ))}
