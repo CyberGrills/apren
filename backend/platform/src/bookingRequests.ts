@@ -62,15 +62,36 @@ export function mountBookingRequests(app: Express, {pool,actor,mutate}: Context)
         if (input.preferredStartDate && input.preferredEndDate &&
             input.preferredEndDate < input.preferredStartDate)
           return fail(422,'INVALID_DATES','The end date must be on or after the start date.');
+        const matchingBusinesses = await rows<{business_id:string}>(
+          db,
+          `SELECT business_id FROM seven.businesses
+            WHERE lower(btrim(business_name))=lower(btrim($1))
+              AND lower(btrim(city))=lower(btrim($2))
+            ORDER BY business_id LIMIT 2`,
+          [input.businessName,input.city],
+        );
+        const linkedBusinessId = matchingBusinesses.length === 1 ? matchingBusinesses[0]!.business_id : null;
         const id = randomUUID();
         await db.query(
           `INSERT INTO seven.booking_requests
-           (booking_request_id,customer_id,listing_id,business_name,category_code,city,state,
+           (booking_request_id,customer_id,business_id,listing_id,business_name,category_code,city,state,
             preferred_start_date,preferred_end_date,party_size,request_details)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-          [id,user.id,input.listingId,input.businessName,input.category,input.city,input.state,
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+          [id,user.id,linkedBusinessId,input.listingId,input.businessName,input.category,input.city,input.state,
            input.preferredStartDate ?? null,input.preferredEndDate ?? null,input.partySize,input.requestDetails],
         );
+        if(linkedBusinessId) {
+          const owners = await rows<{user_id:string}>(
+            db,
+            `SELECT m.user_id FROM seven.memberships m JOIN seven.roles r USING(role_id)
+              WHERE m.business_id=$1 AND m.is_active AND r.role_code IN ('BUSINESS_OWNER','RECEPTION')`,
+            [linkedBusinessId],
+          );
+          for(const owner of owners)
+            await S.notify(db,owner.user_id,'New 7EVEN booking request',
+              `A customer has requested a booking at ${input.businessName}. Review the request in your business workspace.`,
+              '/business');
+        }
         await S.audit(db,user,null,'booking_request.submitted',id,input.businessName);
         await S.notify(db,user.id,'Booking request received',
           `Your request for ${input.businessName} has been saved. 7EVEN will review it and confirm next steps.`,
