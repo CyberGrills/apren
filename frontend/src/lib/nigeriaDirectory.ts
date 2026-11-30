@@ -39,6 +39,9 @@ export interface DirectoryListing {
   websiteUrl?: string;
   externalListings?: { label: string; url: string }[];
   publishedRateNotes?: { roomType: string; rate: string; source: string; url: string }[];
+  facilityHighlights?: string[];
+  mission?: string;
+  vision?: string;
 }
 
 const directorySourceMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
@@ -699,7 +702,10 @@ export const sevenPartnerDirectoryListings: DirectoryListing[] = [
     city: 'Uyo',
     area: 'Osong Ama Estate Road',
     address: '33 Samuel Effanga Crescent, Osong Ama Estate Road, Uyo 520102, Akwa Ibom State, Nigeria',
-    description: 'A contemporary hotel and apartment stay for business visits, leisure breaks, romantic getaways, and special occasions. Facilities and experiences listed on the property website include accommodation, dining and restaurant services, a lounge, rooftop space, a swimming pool, and events and conferences. The website states a mission to provide seamless, memorable stays through comfortable accommodation, quality dining, modern facilities, and exceptional hospitality; its vision is to become a leading hospitality destination in Akwa Ibom.',
+    description: 'Merry Spill Hotel & Apartment combines contemporary design, modern comfort, quality service, and a welcoming atmosphere for business trips, leisure stays, romantic getaways, and special occasions. Guests can enquire about accommodation, dining, entertainment, and event spaces. The hotel presents its promise as exceptional comfort, genuine hospitality, and memorable experiences.',
+    facilityHighlights: ['Hotel rooms and apartments', 'Dining and restaurant', 'Lounge', 'Rooftop space', 'Swimming pool', 'Events and conferences'],
+    mission: 'To provide every guest with a seamless and memorable stay through comfortable accommodation, quality dining, modern facilities, and exceptional hospitality, while creating an environment where every guest feels valued, relaxed, and at home.',
+    vision: 'To be a leading hospitality destination in Akwa Ibom, renowned for exceptional comfort, refined experiences, and warm, memorable service.',
     imageUrl: '',
     imageSourceName: 'Merry Spill property gallery',
     imageSourceUrl: '',
@@ -714,6 +720,11 @@ export const sevenPartnerDirectoryListings: DirectoryListing[] = [
     websiteContactEmail: 'info@merryspillhotel.com',
     websiteUrl: 'https://merryspillhotel.com/',
     officialBookingUrl: 'https://merryspillhotel.com/rooms__apartments/',
+    externalListings: [
+      { label: 'About the hotel', url: 'https://merryspillhotel.com/about/' },
+      { label: 'Facilities and experiences', url: 'https://merryspillhotel.com/facilities/' },
+      { label: 'Contact and directions', url: 'https://merryspillhotel.com/contact/' },
+    ],
     publishedRateNotes: [
       { roomType: 'Classic Standard Room', rate: '₦50,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
       { roomType: 'Deluxe Signature Room', rate: '₦55,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
