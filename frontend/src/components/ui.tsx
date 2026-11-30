@@ -77,7 +77,11 @@ export function Loading({ inline = false, fullscreen = false, label = 'Loading 7
           <path className="seven-loading-draw-first" d="M8 12H174L73.5 204" />
           <path className="seven-loading-draw-second" d="M20 49H132L35.5 204" />
         </svg>
-        <Brand compact />
+        <span className="seven-loading-stack">
+          <Brand compact />
+          <Brand compact />
+          <Brand compact />
+        </span>
       </span>
       <span className="sr-only">{label}…</span>
     </div>
