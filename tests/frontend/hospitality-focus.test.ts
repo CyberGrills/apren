@@ -107,7 +107,9 @@ test('business directory cards expose working contact-to-book actions without im
   const directory = source('../../frontend/src/lib/nigeriaDirectory.ts');
   const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
-  assert.match(actions, /https:\/\/wa\.me\//);
+  assert.match(actions, /Request booking with 7EVEN/);
+  assert.match(actions, /mailto:7seven\\.com\\.ng@gmail\\.com/);
+  assert.doesNotMatch(actions, /WhatsApp to book|Call to book|Email booking request|Book on official website/);
   assert.match(actions, /mailto:7seven\.com\.ng@gmail\.com/);
   assert.match(businessCard, /BusinessBookingActions/);
   assert.match(listingCard, /BusinessBookingActions/);
