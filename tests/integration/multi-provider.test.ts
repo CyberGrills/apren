@@ -288,6 +288,62 @@ test('multi-provider PostgreSQL API, upgrade and financial invariants', {
       assert.equal(held.status, 200, JSON.stringify(held));
       return held.data;
     }
+    await t.test('allowlisted investor can create a reservation-bound OPay sandbox cashier session', async () => {
+      const grant = await admin.request('/admin/payment-sandbox/testers', 'POST', {
+        email: 'guest@seven.test',
+        reason: 'Exercise OPay sandbox checkout route',
+      });
+      assert.equal(grant.status, 200, JSON.stringify(grant));
+      const previousVercelEnv = process.env.VERCEL_ENV;
+      const previousDemoFlag = process.env.OPAY_SANDBOX_PRODUCTION_DEMO;
+      const previousMerchantId = process.env.OPAY_SANDBOX_MERCHANT_ID;
+      providers.adapters.opay = {
+        mode: 'opay',
+        checkout: async () => 'https://sandboxcashier.opaycheckout.com/test?token=fixture',
+        verify: async (reference: string) => ({
+          id: 'opay-fixture-transaction',
+          reference,
+          status: 'pending',
+          currency: 'NGN',
+          amountMinor: 100000,
+          feeMinor: 0,
+        }),
+        refund: async () => { throw new Error('Refunds are disabled in this fixture.'); },
+        refundStatus: async () => { throw new Error('Refunds are disabled in this fixture.'); },
+        settlements: async () => [],
+        subaccount: async () => { throw new Error('Subaccount lookup is not used in this fixture.'); },
+      } as never;
+      process.env.VERCEL_ENV = 'production';
+      process.env.OPAY_SANDBOX_PRODUCTION_DEMO = 'true';
+      process.env.OPAY_SANDBOX_MERCHANT_ID = '123456789012345';
+      try {
+        const reservation = await hold('100000');
+        const checkout = await guest.request<{ cashierUrl: string; mode: string; reference: string }>(
+          '/bookings/' + reservation.id + '/pay/opay',
+          'POST',
+          { returnUrl: origin },
+        );
+        assert.equal(checkout.status, 200, JSON.stringify(checkout));
+        assert.match(checkout.data.cashierUrl, /^https:\/\/sandboxcashier\.opaycheckout\.com\//);
+        assert.equal(checkout.data.mode, 'opay');
+        const attempt = await one<{ provider_details: Record<string, unknown> }>(
+          pool,
+          'SELECT provider_details FROM seven.payment_attempts WHERE merchant_reference=$1',
+          [checkout.data.reference],
+        );
+        assert.equal(attempt?.provider_details.sandboxTest, true);
+        assert.equal(attempt?.provider_details.sandboxScope, 'production-demo-allowlist');
+      } finally {
+        delete providers.adapters.opay;
+        if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+        else process.env.VERCEL_ENV = previousVercelEnv;
+        if (previousDemoFlag === undefined) delete process.env.OPAY_SANDBOX_PRODUCTION_DEMO;
+        else process.env.OPAY_SANDBOX_PRODUCTION_DEMO = previousDemoFlag;
+        if (previousMerchantId === undefined) delete process.env.OPAY_SANDBOX_MERCHANT_ID;
+        else process.env.OPAY_SANDBOX_MERCHANT_ID = previousMerchantId;
+      }
+    });
+
     const fiat: { reservation: C.Reservation; checkout: C.Checkout }[] = [];
 
     await t.test(
