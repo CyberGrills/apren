@@ -7,61 +7,7 @@
   background: var(--paper);
   color: var(--accent);
   pointer-events: none;
-  animation: brand-intro-fade 180ms ease 1.1s both;
-}
-
-.brand-intro .brand {
-  color: inherit;
-  width: clamp(7rem, 20vw, 11rem);
-  height: auto;
-  max-height: 40vh;
-}
-
-.brand-intro .brand-stroke-first,
-.brand-intro .brand-stroke-second {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: brand-intro-stroke 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.brand-intro .brand-stroke-second {
-  animation-delay: 320ms;
-}
-
-.brand-loading-state {
-  width: 100%;
-  min-height: 124px;
-  display: grid;
-  place-items: center;
-  padding: 1.25rem;
-  color: var(--accent);
-}
-
-/* Legacy brand-loading-state uses the same shared 7EVEN loader now. */
-.brand-loading-state {
-  color: var(--season-accent);
-}
-
-@keyframes brand-loading-breathe {
-  0%, 100% {
-    opacity: 0.58;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes brand-intro-stroke {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10%, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  animation: brand-intro-fade 180ms ease 1.35s both;
 }
 
 @keyframes brand-intro-fade {
@@ -79,14 +25,6 @@
     animation: none;
   }
 
-  .brand-intro .brand-stroke-first,
-  .brand-intro .brand-stroke-second {
-    animation: none;
-  }
-
-  .brand-loading-state .brand {
-    animation: none;
-  }
 }
 
 
@@ -99,10 +37,6 @@
 @media (prefers-reduced-motion: reduce) {
   .brand-intro-persistent {
     display: grid;
-  }
-  .brand-intro-persistent .brand-stroke-first,
-  .brand-intro-persistent .brand-stroke-second {
-    animation: none;
   }
 }
 
