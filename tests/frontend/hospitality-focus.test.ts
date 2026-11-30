@@ -127,7 +127,9 @@ test('business directory cards expose working contact-to-book actions without im
   assert.match(listingCard, /Request this room/);
   assert.match(listingCard, /note\.roomType/);
   assert.match(listingCard, /Your request is stored in 7EVEN/);
-  assert.match(directory, /First Star Hotel/);
+  assert.match(directory, /name: 'First Bar'/);
+  assert.match(directory, /kind: 'DINING'/);
+  assert.doesNotMatch(directory, /First Star Hotel|partner-first-star-hotel/);
 });
 
 test('published offering cards have explicit booking CTAs and the loader stacks three 7 marks', () => {
