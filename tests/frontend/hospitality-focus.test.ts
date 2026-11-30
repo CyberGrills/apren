@@ -108,9 +108,9 @@ test('business directory cards expose working contact-to-book actions without im
   const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(actions, /Request booking with 7EVEN/);
-  assert.match(actions, /mailto:7seven\\.com\\.ng@gmail\\.com/);
+  assert.match(actions, /api<SavedRequest>\\('\/booking-requests'/);
   assert.doesNotMatch(actions, /WhatsApp to book|Call to book|Email booking request|Book on official website/);
-  assert.match(actions, /mailto:7seven\.com\.ng@gmail\.com/);
+  assert.match(actions, /idempotencyKey: crypto\.randomUUID\(\)/);
   assert.match(businessCard, /BusinessBookingActions/);
   assert.match(listingCard, /BusinessBookingActions/);
   assert.match(directory, /Merry Spill Hotel and Apartment/);
@@ -122,11 +122,11 @@ test('business directory cards expose working contact-to-book actions without im
   assert.match(directory, /bookable: true/);
   assert.match(directory, /galleryImageUrls/);
   assert.match(directory, /https:\/\/wa\.me\/2349130805610/);
-  assert.match(actions, /Your request goes to 7EVEN first/);
+  assert.match(actions, /saved securely in 7EVEN/);
   assert.match(listingCard, /Request through 7EVEN/);
   assert.match(listingCard, /Request this room/);
   assert.match(listingCard, /note\.roomType/);
-  assert.match(listingCard, /Booking requests start with 7EVEN/);
+  assert.match(listingCard, /Your request is stored in 7EVEN/);
   assert.match(directory, /First Star Hotel/);
 });
 
@@ -399,4 +399,20 @@ test('hotel booking room count matches the stay quote API maximum', () => {
   assert.match(bookingPanel, /max=\{maxQuantity\}/);
   assert.match(bookingPanel, /Up to \$\{maxQuantity\} per reservation/);
   assert.match(stayBooking, /rooms: z\.number\(\)\.int\(\)\.min\(1\)\.max\(20\)/);
+});
+
+
+test('directory booking requests persist, remain separate from reservations, and are visible to customers and platform operations', () => {
+  const migration = source('../../database/migrations/052_booking_requests.sql');
+  const routes = source('../../backend/platform/src/bookingRequests.ts');
+  const account = source('../../frontend/src/pages/customer/AccountPage.tsx');
+  const admin = source('../../frontend/src/pages/workspace/AdminBookingRequests.tsx');
+  assert.match(migration, /CREATE TABLE seven\.booking_requests/);
+  assert.match(migration, /Requests\. These are not reservations, inventory holds, payment intents, or confirmed bookings/);
+  assert.match(routes, /INSERT INTO seven\.booking_requests/);
+  assert.match(routes, /api\/me\/booking-requests/);
+  assert.match(routes, /api\/admin\/booking-requests/);
+  assert.match(routes, /booking_request\.submitted/);
+  assert.match(account, /Your booking requests/);
+  assert.match(admin, /Accepting a request here does not create a reservation/);
 });
