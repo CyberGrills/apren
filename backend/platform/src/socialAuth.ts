@@ -141,7 +141,15 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
   const origin = canonicalOrigin(publicOrigin);
   if (environment === 'production' && origin.protocol !== 'https:') throw new Error('Social sign-in requires HTTPS in production.');
   const callbackUri = (provider: SocialProviderId): string => `${publicOrigin}/api/auth/social/${provider}/callback`;
-  const cookieOptions = { httpOnly: true, secure: origin.protocol === 'https:', sameSite: origin.protocol === 'https:' ? 'none' as const : 'lax' as const, path: '/api/auth/social', maxAge: 10 * 60 * 1000 };
+  const cookieOptions = (provider: SocialProviderId) => ({
+    httpOnly: true,
+    secure: origin.protocol === 'https:',
+    // Google returns through a top-level GET, for which Lax is the Safari-safe default.
+    // Apple uses cross-site form_post and therefore requires SameSite=None.
+    sameSite: origin.protocol === 'https:' && provider === 'apple' ? 'none' as const : 'lax' as const,
+    path: '/api/auth/social',
+    maxAge: 10 * 60 * 1000,
+  });
   const adapterFor = async (provider: SocialProviderId): Promise<SocialProvider> => options.providers?.[provider] ?? await configuredProvider(provider, publicOrigin) ?? fail(503, 'SOCIAL_NOT_CONFIGURED', `${provider === 'google' ? 'Google' : 'Apple'} sign-in is not available yet. Use your email and password.`);
   app.post('/api/auth/social/:provider/start', async (req, res, next: NextFunction) => {
     try {
@@ -166,7 +174,7 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
       const url = await adapter.authorizationUrl({ redirectUri: callbackUri(provider), state, nonce, codeVerifier });
       await pool.query('DELETE FROM seven.social_auth_challenges WHERE expires_at<now()-interval \'1 day\'');
       await pool.query("INSERT INTO seven.social_auth_challenges(challenge_id,state_hash,browser_hash,provider_code,nonce,code_verifier,return_path,linking_user_id,linking_session_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '10 minutes')", [randomUUID(), digestToken(state), digestToken(browser), provider, nonce, codeVerifier, returnPath, userId, sessionId]);
-      res.cookie(cookieName(state), browser, cookieOptions);
+      res.cookie(cookieName(state), browser, cookieOptions(provider));
       res.json({ data: { url } });
     } catch (error) { next(error); }
   });
@@ -191,7 +199,7 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
       if (!browser || !/^[A-Za-z0-9_-]{43}$/.test(browser)) return fail(400, 'SOCIAL_STATE_INVALID', 'Start sign-in again in this browser.');
       // Consume before token exchange. Provider timeouts require a fresh flow; no code is retried.
       const challenge = await one(pool, "UPDATE seven.social_auth_challenges SET used_at=now(),updated_at=now() WHERE state_hash=$1 AND browser_hash=$2 AND provider_code=$3 AND expires_at>now() AND used_at IS NULL RETURNING *", [digestToken(input.state), digestToken(browser), provider]);
-      res.clearCookie(cookieName(input.state), cookieOptions);
+      res.clearCookie(cookieName(input.state), cookieOptions(provider));
       if (!challenge) return fail(400, 'SOCIAL_STATE_INVALID', 'This sign-in request has expired or was already used.');
       stage = 'challenge_validated';
       failureReturnPath = safeSocialReturnPath(challenge.return_path);
