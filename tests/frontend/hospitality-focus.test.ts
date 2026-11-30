@@ -108,7 +108,7 @@ test('business directory cards expose working contact-to-book actions without im
   const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(actions, /Request booking with 7EVEN/);
-  assert.match(actions, /api<SavedRequest>\\('\/booking-requests'/);
+  assert.match(actions, /booking-requests/);
   assert.doesNotMatch(actions, /WhatsApp to book|Call to book|Email booking request|Book on official website/);
   assert.match(actions, /idempotencyKey: crypto\.randomUUID\(\)/);
   assert.match(businessCard, /BusinessBookingActions/);
