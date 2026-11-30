@@ -21,6 +21,9 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
   const selectedImage = availableImages[selectedImageIndex];
   const rates = listing.publishedRateNotes ?? [];
   const leadRate = rates[0];
+  const rateSummary = rates.length > 1
+    ? `${rates[0]?.rate} – ${rates[rates.length - 1]?.rate}`
+    : leadRate?.rate;
 
   return (
     <article className="seven-directory-card">
@@ -95,8 +98,8 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
         {listing.area && <p className="seven-directory-area">{listing.area}</p>}
         {leadRate && (
           <div className="seven-directory-price-summary">
-            <span>Published room rate</span>
-            <strong>{leadRate.rate}</strong>
+            <span>Published price range</span>
+            <strong>{rateSummary}</strong>
             <small>{rates.length > 1 ? `${rates.length} room types listed · confirm the final quote with the hotel` : 'Partner-provided reference · confirm the final quote with the hotel'}</small>
           </div>
         )}
