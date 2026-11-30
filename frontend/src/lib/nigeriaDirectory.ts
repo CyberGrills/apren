@@ -30,8 +30,12 @@ export interface DirectoryListing {
   sourceUrl: string;
   sourceCheckedAt?: string | null;
   status: 'DIRECTORY_ONLY';
-  bookable: false;
+  bookable: boolean;
+  bookingMode?: 'EXTERNAL' | 'SEVEN';
+  bookingActionLabel?: string;
   officialBookingUrl?: string;
+  officialRoomsUrl?: string;
+  galleryImageUrls?: string[];
   contactPhone?: string;
   contactWhatsapp?: string;
   contactEmail?: string;
@@ -706,20 +710,28 @@ export const sevenPartnerDirectoryListings: DirectoryListing[] = [
     facilityHighlights: ['Hotel rooms and apartments', 'Dining and restaurant', 'Lounge', 'Rooftop space', 'Swimming pool', 'Events and conferences'],
     mission: 'To provide every guest with a seamless and memorable stay through comfortable accommodation, quality dining, modern facilities, and exceptional hospitality, while creating an environment where every guest feels valued, relaxed, and at home.',
     vision: 'To be a leading hospitality destination in Akwa Ibom, renowned for exceptional comfort, refined experiences, and warm, memorable service.',
-    imageUrl: '',
-    imageSourceName: 'Merry Spill property gallery',
-    imageSourceUrl: '',
+    imageUrl: 'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.14.34-rsrdo0u3zv43buqor1jr6g0pazn7x7wun3e204p0yq.jpeg',
+    galleryImageUrls: [
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.14.34-rsrdo0u3zv43buqor1jr6g0pazn7x7wun3e204p0yq.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.23.30-rsrjzwtgxv2q4fpy1jrjoxru20eu3gm3b1byn6swf6.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/2026/09/WhatsApp-Image-2026-09-01-at-14.38.45-2.jpeg',
+    ],
+    imageSourceName: 'Merry Spill official property gallery',
+    imageSourceUrl: 'https://merryspillhotel.com/gallery/',
     sourceName: 'Merry Spill official website',
     sourceUrl: 'https://merryspillhotel.com/',
     sourceCheckedAt: '2026-11-30T00:00:00.000Z',
     status: 'DIRECTORY_ONLY',
-    bookable: false,
+    bookable: true,
+    bookingMode: 'EXTERNAL',
+    bookingActionLabel: 'Book with Merry Spill',
     contactPhone: '+234 913 080 5610',
     contactWhatsapp: '+234 913 080 5610',
     contactEmail: 'merryspillhotelandapartment@gmail.com',
     websiteContactEmail: 'info@merryspillhotel.com',
     websiteUrl: 'https://merryspillhotel.com/',
-    officialBookingUrl: 'https://merryspillhotel.com/rooms__apartments/',
+    officialBookingUrl: 'https://wa.me/2349130805610?text=Hello%20Merry%20Spill%2C%20I%20found%20your%20hotel%20on%207EVEN.%20Please%20help%20me%20book%20a%20room.%20My%20check-in%20date%2C%20check-out%20date%2C%20room%20type%20and%20number%20of%20guests%20are%3A',
+    officialRoomsUrl: 'https://merryspillhotel.com/rooms__apartments/',
     externalListings: [
       { label: 'About the hotel', url: 'https://merryspillhotel.com/about/' },
       { label: 'Facilities and experiences', url: 'https://merryspillhotel.com/facilities/' },
