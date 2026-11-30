@@ -85,11 +85,12 @@ export function Skeleton({ className = '', width, height }: { className?: string
     />
   );
 }
+const listingSkeletonKeys = ['listing-a', 'listing-b', 'listing-c', 'listing-d', 'listing-e', 'listing-f'];
 export function ListingSkeletons({ count = 3 }: { count?: number }) {
   return (
     <div className="explore-grid seven-loading-cards" role="status" aria-label="Loading listings" aria-live="polite" aria-busy="true">
-      {Array.from({ length: count }, (_, index) => (
-        <article className="seven-skeleton-card" key={index}>
+      {listingSkeletonKeys.slice(0, Math.max(0, count)).map((key) => (
+        <article className="seven-skeleton-card" key={key}>
           <Skeleton className="seven-skeleton-image" />
           <div className="seven-skeleton-copy">
             <Skeleton width="38%" height="0.65rem" />
