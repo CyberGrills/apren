@@ -3708,6 +3708,7 @@
 .seven-directory-gallery {
   position: relative;
   isolation: isolate;
+  touch-action: pan-y;
 }
 .seven-directory-gallery .seven-directory-image-link {
   aspect-ratio: 16 / 10;
