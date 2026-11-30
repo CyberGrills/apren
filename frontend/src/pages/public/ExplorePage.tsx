@@ -8,6 +8,7 @@ import { ScrollPilotScene } from '../../components/ScrollPilotScene.tsx';
 import {
   EmptyState,
   ErrorNotice,
+  ListingSkeletons,
   Loading,
   OfferingCard,
   useFeedback,
@@ -312,7 +313,7 @@ export function ExplorePage() {
               {language === 'pcm' ? 'These listings come from 7even. Confirm room availability, final price and capacity before you book.' : 'Listings are shown from 7even inventory. Room availability, final price and capacity must be confirmed before booking.'}
             </span>
           </div>
-        {loading && <Loading />}
+        {loading && <ListingSkeletons count={3} />}
         {error && <ErrorNotice message={error} retry={reload} />}
         {directoryError && (
           <div className="seven-api-unavailable seven-directory-api-note" role="status">
