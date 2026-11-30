@@ -116,6 +116,13 @@ test('business directory cards expose working contact-to-book actions without im
   assert.match(directory, /\+234 913 080 5610/);
   assert.match(directory, /Classic Standard Room/);
   assert.match(directory, /Presidential Apartment/);
+  assert.match(directory, /bookingMode: 'EXTERNAL'/);
+  assert.match(directory, /bookable: true/);
+  assert.match(directory, /galleryImageUrls/);
+  assert.match(directory, /https:\/\/wa\.me\/2349130805610/);
+  assert.match(actions, /bookingActionLabel/);
+  assert.match(listingCard, /External booking available/);
+  assert.match(listingCard, /hotel’s official WhatsApp booking channel/);
   assert.match(directory, /First Star Hotel/);
 });
 
