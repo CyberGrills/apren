@@ -3,8 +3,6 @@ import { Compass, Hotel, Search, SlidersHorizontal, Utensils } from 'lucide-reac
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { StateCityFields } from '../../components/LocationFields.tsx';
-import { GoogleMapsScene } from '../../components/GoogleMapsScene.tsx';
-import { ScrollPilotScene } from '../../components/ScrollPilotScene.tsx';
 import {
   EmptyState,
   ErrorNotice,
@@ -288,15 +286,6 @@ export function ExplorePage() {
             <Search size={17} aria-hidden="true" /> {language === 'pcm' ? 'Find places' : 'Find places'}
           </button>
         </form>
-        {isStaySearch && (
-          <a className="explore-skip-results" href="#explore-results-region">
-            {language === 'pcm'
-              ? 'Skip map and pilot; make I see places to stay'
-              : 'Skip map and pilot; go straight to stay results'}
-          </a>
-        )}
-        {isStaySearch && <GoogleMapsScene />}
-        {isStaySearch && <ScrollPilotScene />}
         <section
           id="explore-results-region"
           className="explore-results-region"

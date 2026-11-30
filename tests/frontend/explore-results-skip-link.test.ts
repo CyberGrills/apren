@@ -6,30 +6,32 @@ const explore = readFileSync(
   new URL('../../frontend/src/pages/public/ExplorePage.tsx', import.meta.url),
   'utf8',
 );
+const gallery = readFileSync(
+  new URL('../../frontend/src/pages/public/DirectoryListingCard.tsx', import.meta.url),
+  'utf8',
+);
 const styles = readFileSync(
   new URL('../../frontend/src/styles/public.css', import.meta.url),
   'utf8',
 );
 
-test('stay discovery lets keyboard users bypass the map and pilot before results', () => {
-  const skipLink = explore.indexOf('className="explore-skip-results"');
-  const mapScene = explore.indexOf('{isStaySearch && <GoogleMapsScene />}', skipLink);
-  const pilotScene = explore.indexOf('{isStaySearch && <ScrollPilotScene />}', mapScene);
-  const resultsTarget = explore.indexOf('id="explore-results-region"', pilotScene);
-
-  assert.ok(skipLink >= 0, 'stay search should expose a skip link');
-  assert.ok(mapScene > skipLink, 'the map should follow the skip link');
-  assert.ok(pilotScene > mapScene, 'the pilot should follow the map');
-  assert.ok(resultsTarget > pilotScene, 'the results target should follow both interstitials');
-  assert.match(explore, /href="#explore-results-region"/);
-  assert.match(explore, /<section[\s\S]*?id="explore-results-region"[\s\S]*?tabIndex=\{-1\}[\s\S]*?aria-label="Search results"/);
-  assert.match(explore, /id="explore-results-region"[\s\S]*?<\/section>\s*<\/main>/);
+test('hotel results appear directly after search controls without the virtual pilot or map interstitial', () => {
+  assert.doesNotMatch(explore, /ScrollPilotScene|GoogleMapsScene|seven-pilot-avatar/);
+  assert.match(explore, /id="explore-results-region"/);
+  assert.match(explore, /<DirectoryListingCard key={listing.id} listing={listing} \/>/);
 });
 
-test('the skip link is visible on keyboard focus and respects reduced motion', () => {
-  assert.match(styles, /\.explore-skip-results\s*\{/);
-  assert.match(styles, /\.explore-skip-results:focus-visible\s*\{/);
-  assert.match(styles, /transform:\s*translateY\(0\)/);
-  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.explore-skip-results[\s\S]*?transition:\s*none/);
-  assert.match(styles, /#explore-results-region\s*\{[\s\S]*?scroll-margin-top:\s*1rem/);
+test('hotel directory cards expose keyboard-operable image slides and visible source-backed prices', () => {
+  assert.match(gallery, /seven-directory-gallery-arrow is-previous/);
+  assert.match(gallery, /seven-directory-gallery-arrow is-next/);
+  assert.match(gallery, /onTouchStart=/);
+  assert.match(gallery, /onTouchEnd=/);
+  assert.match(gallery, /aria-label=\{\`Next \$\{listing\.name\} photo\`\}/);
+  assert.match(gallery, /seven-directory-price-summary/);
+  assert.match(gallery, /rateSummary/);
+  assert.match(gallery, /rates\[rates\.length - 1\]\?\.rate/);
+  assert.match(gallery, /not date-specific quotes or live availability/);
+  assert.match(styles, /\.seven-directory-gallery-arrow/);
+  assert.match(styles, /\.seven-directory-price-summary/);
+  assert.match(styles, /@media \(max-width: 600px\)[\s\S]*?\.explore-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
 });

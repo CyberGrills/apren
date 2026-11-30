@@ -3702,3 +3702,75 @@
   line-height: 1.55;
 }
 .seven-directory-purpose p + p { margin-top: 0.75rem; }
+
+
+/* Hotel discovery cards: swipe-friendly, accessible image gallery and clear rate hierarchy. */
+.seven-directory-gallery {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+.seven-directory-gallery .seven-directory-image-link {
+  aspect-ratio: 16 / 10;
+}
+.seven-directory-gallery-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 50%;
+  color: #1c261f;
+  background: rgb(255 253 248 / 94%);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 16%);
+  transform: translateY(-50%);
+}
+.seven-directory-gallery-arrow.is-previous { left: 0.7rem; }
+.seven-directory-gallery-arrow.is-next { right: 0.7rem; }
+.seven-directory-gallery-count {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.7rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 99px;
+  color: #fff;
+  background: rgb(20 25 21 / 72%);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+.seven-directory-price-summary {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.85rem 0;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.seven-directory-price-summary > span {
+  color: var(--muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.seven-directory-price-summary > strong {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.seven-directory-price-summary > small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .explore-page { padding-block: 2rem 4rem; }
+  .explore-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .seven-directory-card-body { padding: 1rem; }
+  .seven-directory-gallery .seven-directory-image-link { aspect-ratio: 16 / 10; }
+}

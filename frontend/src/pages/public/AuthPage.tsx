@@ -37,7 +37,7 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
   const language = useSevenLanguage();
   const pcm = !workspace && language === 'pcm';
   const { login, register, session, loading: sessionLoading } = useSession();
-  const { showSuccess, showError } = useFeedback();
+  const { showError } = useFeedback();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -111,12 +111,6 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
       if (registration)
         await register(String(form.get('displayName') ?? '').trim(), email, password);
       else await login(email, password);
-      showSuccess(
-        registration
-          ? 'Your 7even account is ready.'
-          : 'Your account is ready to use on this device.',
-        registration ? 'Account created.' : 'Signed in.',
-      );
       navigate(returnTo, { replace: true });
     } catch (cause) {
       setError(
@@ -201,10 +195,7 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
             admin={admin}
             busy={busy}
             setBusy={setBusy}
-            onAuthenticated={() => {
-              showSuccess('Your account is ready to use on this device.', 'Signed in.');
-              navigate(returnTo, { replace: true });
-            }}
+            onAuthenticated={() => navigate(returnTo, { replace: true })}
           />
           <form onSubmit={submit}>
             {registration && (
