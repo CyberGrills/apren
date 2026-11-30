@@ -712,9 +712,11 @@ export const sevenPartnerDirectoryListings: DirectoryListing[] = [
     vision: 'To be a leading hospitality destination in Akwa Ibom, renowned for exceptional comfort, refined experiences, and warm, memorable service.',
     imageUrl: 'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.14.34-rsrdo0u3zv43buqor1jr6g0pazn7x7wun3e204p0yq.jpeg',
     galleryImageUrls: [
+      'https://merryspillhotel.com/wp-content/uploads/2026/08/Sta.png',
       'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.14.34-rsrdo0u3zv43buqor1jr6g0pazn7x7wun3e204p0yq.jpeg',
       'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.23.30-rsrjzwtgxv2q4fpy1jrjoxru20eu3gm3b1byn6swf6.jpeg',
-      'https://merryspillhotel.com/wp-content/uploads/2026/09/WhatsApp-Image-2026-09-01-at-14.38.45-2.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.16.35-rsrjwgqrvqcvjwq6624sjt2zn5edvexitz7vanwv8i.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.21.02-rsrk126dakncba1vc1n4qnc46yqzi56a4q1brd3kte.jpeg',
     ],
     imageSourceName: 'Merry Spill official property gallery',
     imageSourceUrl: 'https://merryspillhotel.com/gallery/',
