@@ -39,7 +39,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
       <div className="seven-directory-card-body">
         <div className="seven-directory-card-meta">
           <span>{categoryLabel[listing.kind]}</span>
-          <span>'Request through 7EVEN'</span>
+          <span>Request through 7EVEN</span>
         </div>
         <h3>{listing.name}</h3>
         <p className="seven-directory-location">
