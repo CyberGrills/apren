@@ -679,7 +679,15 @@ export async function metrics(
     `SELECT coalesce(sum(w.capacity-w.allocated_count),0) AS total FROM seven.inventory_windows w JOIN seven.offerings o USING(offering_id) WHERE ends_at>now() ${businessId ? 'AND business_id=$1' : ''} ${venueIds ? 'AND o.venue_id=ANY($2::uuid[])' : ''}`,
     parameters,
   );
-  const paid = reservations.filter((r) => r.payment_code === 'PAID');
+  const sandboxReservations = await rows<{ reservation_id: string }>(
+    db,
+    "SELECT DISTINCT reservation_id FROM seven.payment_attempts WHERE provider_details->>'sandboxTest'='true' AND reservation_id=ANY($1::uuid[])",
+    [reservations.map((r) => r.reservation_id)],
+  );
+  const sandboxReservationIds = new Set(sandboxReservations.map((r) => r.reservation_id));
+  const paid = reservations.filter(
+    (r) => r.payment_code === 'PAID' && !sandboxReservationIds.has(r.reservation_id),
+  );
   const issued = await one(
     db,
     "SELECT coalesce(sum(p.points),0) AS total FROM seven.points_postings p JOIN seven.points_journals j USING(points_journal_id) WHERE p.points>0 AND p.account_code LIKE 'customer:%' AND j.source_reference=ANY($1::varchar[])",
