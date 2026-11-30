@@ -381,6 +381,12 @@ export async function actOnReservation(
     [id, next],
   );
   if (next === 'FULFILLED') {
+    const sandboxPayment = await one(
+      db,
+      "SELECT payment_attempt_id FROM seven.payment_attempts WHERE reservation_id=$1 AND provider_details->>'sandboxTest'='true' LIMIT 1",
+      [id],
+    );
+    if (!sandboxPayment) {
     const quote = await one(
       db,
       'SELECT terms_snapshot FROM seven.quotes q JOIN seven.reservations r USING(quote_id) WHERE r.reservation_id=$1',
@@ -408,6 +414,7 @@ export async function actOnReservation(
       `Your completed visit earned ${points} points.`,
       '/app/points',
     );
+    }
   }
   if (next === 'CANCELLED')
     await observation(db, r.businessId, r.offeringId, 'CANCELLED', `cancelled:${id}`);
