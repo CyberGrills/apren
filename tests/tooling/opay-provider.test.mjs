@@ -51,7 +51,7 @@ test('OPay sandbox creates a Nigerian NGN hosted cashier checkout with integer k
 });
 
 test('OPay status verification signs the request and normalizes a successful NGN receipt', async () => {
-  let requestInit: RequestInit | undefined;
+  let requestInit;
   const provider = new OpaySandboxProvider({
     ...credentials,
     transport: async (_url, init) => {
