@@ -29,7 +29,8 @@ export function paymentReadiness(
   const paystack = Boolean(env.PAYSTACK_SECRET_KEY);
   const flutterwaveSecret = Boolean(env.FLUTTERWAVE_SECRET_KEY);
   const flutterwaveWebhook = Boolean(env.FLUTTERWAVE_WEBHOOK_SECRET);
-  const opaySandbox = !production && env.OPAY_SANDBOX_ENABLED === 'true' && Boolean(env.OPAY_SANDBOX_PUBLIC_KEY) && Boolean(env.OPAY_SANDBOX_SECRET_KEY) && Boolean(env.OPAY_SANDBOX_MERCHANT_ID) && Boolean(env.OPAY_SANDBOX_CALLBACK_URL);
+  const sandboxAllowed = env.VERCEL_ENV ? env.VERCEL_ENV !== 'production' : env.NODE_ENV !== 'production';
+  const opaySandbox = sandboxAllowed && env.OPAY_SANDBOX_ENABLED === 'true' && Boolean(env.OPAY_SANDBOX_PUBLIC_KEY) && Boolean(env.OPAY_SANDBOX_SECRET_KEY) && Boolean(env.OPAY_SANDBOX_MERCHANT_ID) && Boolean(env.OPAY_SANDBOX_CALLBACK_URL);
   const crypto = env.CRYPTO_ENABLED === 'true' && Boolean(env.BASE_RPC_URL) &&
     (!production || env.CRYPTO_CHAIN_ID === '8453');
   const missingRequiredConfiguration = [
@@ -89,9 +90,11 @@ export class ProviderRegistry {
       (process.env.PAYMENT_MODE
         ? process.env.PAYMENT_MODE === 'mock' ? 'mock' : 'live'
         : production ? 'live' : 'mock');
+    const sandboxAllowed = process.env.VERCEL_ENV
+      ? process.env.VERCEL_ENV !== 'production'
+      : process.env.NODE_ENV !== 'production';
     const opaySandboxEnabled =
-      process.env.NODE_ENV !== 'production' &&
-      process.env.VERCEL_ENV !== 'production' &&
+      sandboxAllowed &&
       process.env.OPAY_SANDBOX_ENABLED === 'true' &&
       Boolean(process.env.OPAY_SANDBOX_PUBLIC_KEY) &&
       Boolean(process.env.OPAY_SANDBOX_SECRET_KEY) &&
