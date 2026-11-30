@@ -6,7 +6,7 @@ test('production payment readiness does not confuse live mode with configured pr
   const readiness = paymentReadiness('production', { VERCEL_ENV: 'production' } as NodeJS.ProcessEnv);
   assert.equal(readiness.mode, 'live');
   assert.equal(readiness.fiatReady, false);
-  assert.deepEqual(readiness.providers, { paystack: false, flutterwave: false, crypto: false });
+  assert.deepEqual(readiness.providers, { paystack: false, flutterwave: false, opaySandbox: false, crypto: false });
   assert.deepEqual(readiness.missingRequiredConfiguration, [
     'PAYSTACK_SECRET_KEY', 'FLUTTERWAVE_SECRET_KEY', 'FLUTTERWAVE_WEBHOOK_SECRET',
   ]);
@@ -36,4 +36,18 @@ test('mock execution is never represented as live-fiat-ready', () => {
   assert.equal(readiness.mode, 'mock');
   assert.equal(readiness.fiatReady, false);
   assert.ok(readiness.missingRequiredConfiguration.includes('PAYMENT_MODE=live'));
+});
+
+test('OPay sandbox readiness is available on preview but never production', () => {
+  const sandbox = {
+    OPAY_SANDBOX_ENABLED: 'true',
+    OPAY_SANDBOX_PUBLIC_KEY: 'public',
+    OPAY_SANDBOX_SECRET_KEY: 'secret',
+    OPAY_SANDBOX_MERCHANT_ID: '123456789012345',
+    OPAY_SANDBOX_CALLBACK_URL: 'https://preview.example.com/api/webhooks/opay',
+    VERCEL_ENV: 'preview',
+    NODE_ENV: 'production',
+  } as NodeJS.ProcessEnv;
+  assert.equal(paymentReadiness('preview', sandbox).providers.opaySandbox, true);
+  assert.equal(paymentReadiness('production', { ...sandbox, VERCEL_ENV: 'production' }).providers.opaySandbox, false);
 });

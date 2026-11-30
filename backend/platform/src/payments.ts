@@ -70,7 +70,8 @@ export async function paymentOptions(
     'SELECT payment_attempt_id FROM seven.payment_attempts WHERE reservation_id=$1 ORDER BY created_at LIMIT 1',
     [r.id],
   );
-  const available = eligible(route.provider);
+  const selectedFiatProvider: PaymentProviderId = eligible('opay') ? 'opay' : route.provider;
+  const available = eligible(selectedFiatProvider);
   const gateway =
     source instanceof ProviderRegistry
       ? source.crypto
@@ -90,9 +91,10 @@ export async function paymentOptions(
   );
   return {
     fiat: {
-      provider: route.provider,
+      provider: selectedFiatProvider as 'opay' | 'paystack' | 'flutterwave',
       available,
       reason: available ? null : 'The business has not enabled this payment provider.',
+      sandbox: selectedFiatProvider === 'opay',
     },
     crypto: {
       available: cryptoAvailable,
@@ -106,7 +108,7 @@ export async function paymentOptions(
           ? Number(gateway.chainId)
           : Number(process.env.CRYPTO_CHAIN_ID ?? '84532'),
     },
-    routingPolicyVersion: PAYMENT_ROUTING_POLICY,
+    routingPolicyVersion: selectedFiatProvider === 'opay' ? 'opay-primary-v1' : PAYMENT_ROUTING_POLICY,
     thresholdMinor: LIGHT_PAYMENT_LIMIT_MINOR,
     existingPaymentId: existing?.payment_attempt_id ?? null,
     mode: source.mode === 'mock' ? 'mock' : 'live',
@@ -155,14 +157,26 @@ export async function checkout(
       return { row: previous, dispatch: false, customer: r, providerId: savedProvider };
     }
     const route = fiatPaymentRoute(r.price.totalMinor);
-    const providerId: PaymentProviderId = input.method === 'USDC_BASE' ? 'crypto' : route.provider;
-    const mode = paymentMode(source, providerId);
     const business = await one(
       db,
       `SELECT * FROM seven.businesses WHERE business_id=$1 AND workflow_state_id=${sid('APPROVED')}`,
       [r.businessId],
     );
-    const account = business
+    const opayAccount = input.method === 'FIAT' && business
+      ? await one(
+          db,
+          `SELECT * FROM seven.business_payment_accounts WHERE business_id=$1 AND payment_provider_id=$2 AND workflow_state_id=${sid('APPROVED')}`,
+          [r.businessId, providerIds.opay],
+        )
+      : null;
+    const opayReady = Boolean(
+      opayAccount && Number(opayAccount.execution_mode_id) === executionModeIds.opay &&
+      source instanceof ProviderRegistry && source.available('opay'),
+    );
+    const providerId: PaymentProviderId =
+      input.method === 'USDC_BASE' ? 'crypto' : opayReady ? 'opay' : route.provider;
+    const mode = paymentMode(source, providerId);
+    const account = providerId === 'opay' ? opayAccount : business
       ? await one(
           db,
           `SELECT * FROM seven.business_payment_accounts WHERE business_id=$1 AND payment_provider_id=$2 AND workflow_state_id=${sid('APPROVED')}`,
@@ -221,7 +235,7 @@ export async function checkout(
         },
         providerIds[providerId],
         providerId === 'crypto' ? 2 : 1,
-        route.policyVersion,
+        providerId === 'opay' ? 'opay-primary-v1' : route.policyVersion,
         providerId === 'crypto' ? `/checkout/crypto/${id}` : null,
       ],
     ))!;

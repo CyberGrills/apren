@@ -26,7 +26,7 @@ export type SettlementStatus = 'UNSETTLED' | 'PENDING' | 'SETTLED' | 'FLAGGED' |
 export type BusinessStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type BenefitStatus = 'AVAILABLE' | 'LOCKED' | 'CONSUMED' | 'EXPIRED' | 'REVOKED';
 export type TradeStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED';
-export type PaymentProviderId = 'flutterwave' | 'paystack' | 'crypto';
+export type PaymentProviderId = 'flutterwave' | 'paystack' | 'opay' | 'crypto';
 export type PaymentMethod = 'FIAT' | 'USDC_BASE';
 export type PaymentExecutionMode = 'mock' | PaymentProviderId;
 
@@ -204,15 +204,15 @@ export const businessStatusInput = z.strictObject({
 });
 export const subaccountInput = z
   .strictObject({
-    provider: z.enum(['flutterwave', 'paystack']).default('flutterwave'),
+    provider: z.enum(['flutterwave', 'paystack', 'opay']).default('flutterwave'),
     subaccountCode: z
       .string()
-      .regex(/^(RS_|ACCT_)[A-Za-z0-9_]+$/)
+      .regex(/^(?:(RS_|ACCT_)[A-Za-z0-9_]+|\d{8,20})$/)
       .max(100),
     accountLabel: z.string().trim().min(3).max(100),
   })
   .superRefine((value, context) => {
-    if (!value.subaccountCode.startsWith(value.provider === 'paystack' ? 'ACCT_' : 'RS_'))
+    if (value.provider === 'opay' ? !/^\d{8,20}$/.test(value.subaccountCode) : !value.subaccountCode.startsWith(value.provider === 'paystack' ? 'ACCT_' : 'RS_'))
       context.addIssue({
         code: 'custom',
         path: ['subaccountCode'],
@@ -487,7 +487,7 @@ export interface Checkout {
   method?: PaymentMethod;
 }
 export interface PaymentOptions {
-  fiat: { provider: 'flutterwave' | 'paystack'; available: boolean; reason: string | null };
+  fiat: { provider: 'flutterwave' | 'paystack' | 'opay'; available: boolean; reason: string | null; sandbox: boolean };
   crypto: {
     available: boolean;
     reason: string | null;

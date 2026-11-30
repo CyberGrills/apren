@@ -3,12 +3,13 @@ import { fail } from './db.ts';
 import { FlutterwaveProvider, MockProvider } from './provider.ts';
 import type { PaymentProvider } from './provider.ts';
 import { PaystackProvider } from './paystackProvider.ts';
+import { OpaySandboxProvider } from './opayProvider.ts';
 import { BaseCryptoGateway, MockCryptoGateway } from './cryptoProvider.ts';
 import type { CryptoGateway } from './cryptoProvider.ts';
 
 export interface PaymentReadiness {
   mode: 'mock' | 'live';
-  providers: { paystack: boolean; flutterwave: boolean; crypto: boolean };
+  providers: { paystack: boolean; flutterwave: boolean; opaySandbox: boolean; crypto: boolean };
   fiatReady: boolean;
   missingRequiredConfiguration: string[];
 }
@@ -28,6 +29,8 @@ export function paymentReadiness(
   const paystack = Boolean(env.PAYSTACK_SECRET_KEY);
   const flutterwaveSecret = Boolean(env.FLUTTERWAVE_SECRET_KEY);
   const flutterwaveWebhook = Boolean(env.FLUTTERWAVE_WEBHOOK_SECRET);
+  const sandboxAllowed = env.VERCEL_ENV ? env.VERCEL_ENV !== 'production' : env.NODE_ENV !== 'production';
+  const opaySandbox = sandboxAllowed && env.OPAY_SANDBOX_ENABLED === 'true' && Boolean(env.OPAY_SANDBOX_PUBLIC_KEY) && Boolean(env.OPAY_SANDBOX_SECRET_KEY) && Boolean(env.OPAY_SANDBOX_MERCHANT_ID) && Boolean(env.OPAY_SANDBOX_CALLBACK_URL);
   const crypto = env.CRYPTO_ENABLED === 'true' && Boolean(env.BASE_RPC_URL) &&
     (!production || env.CRYPTO_CHAIN_ID === '8453');
   const missingRequiredConfiguration = [
@@ -35,10 +38,11 @@ export function paymentReadiness(
     ...(!paystack ? ['PAYSTACK_SECRET_KEY'] : []),
     ...(!flutterwaveSecret ? ['FLUTTERWAVE_SECRET_KEY'] : []),
     ...(!flutterwaveWebhook ? ['FLUTTERWAVE_WEBHOOK_SECRET'] : []),
+    ...(env.OPAY_SANDBOX_ENABLED === 'true' && !opaySandbox ? ['OPAY_SANDBOX_PUBLIC_KEY', 'OPAY_SANDBOX_SECRET_KEY', 'OPAY_SANDBOX_MERCHANT_ID', 'OPAY_SANDBOX_CALLBACK_URL'] : []),
   ];
   return {
     mode,
-    providers: { paystack, flutterwave: flutterwaveSecret && flutterwaveWebhook, crypto },
+    providers: { paystack, flutterwave: flutterwaveSecret && flutterwaveWebhook, opaySandbox, crypto },
     fiatReady: mode === 'live' && paystack && flutterwaveSecret && flutterwaveWebhook,
     missingRequiredConfiguration,
   };
@@ -48,12 +52,14 @@ export const providerIds: Record<PaymentProviderId, number> = {
   flutterwave: 1,
   paystack: 2,
   crypto: 3,
+  opay: 4,
 };
 export const executionModeIds: Record<PaymentExecutionMode, number> = {
   mock: 1,
   flutterwave: 2,
   paystack: 3,
   crypto: 4,
+  opay: 5,
 };
 export function providerCode(id: unknown): PaymentProviderId {
   const code = Object.entries(providerIds).find(([, value]) => String(value) === String(id))?.[0];
@@ -84,18 +90,40 @@ export class ProviderRegistry {
       (process.env.PAYMENT_MODE
         ? process.env.PAYMENT_MODE === 'mock' ? 'mock' : 'live'
         : production ? 'live' : 'mock');
+    const sandboxAllowed = process.env.VERCEL_ENV
+      ? process.env.VERCEL_ENV !== 'production'
+      : process.env.NODE_ENV !== 'production';
+    const opaySandboxEnabled =
+      sandboxAllowed &&
+      process.env.OPAY_SANDBOX_ENABLED === 'true' &&
+      Boolean(process.env.OPAY_SANDBOX_PUBLIC_KEY) &&
+      Boolean(process.env.OPAY_SANDBOX_SECRET_KEY) &&
+      Boolean(process.env.OPAY_SANDBOX_MERCHANT_ID) &&
+      Boolean(process.env.OPAY_SANDBOX_CALLBACK_URL);
     this.adapters =
       options.adapters ??
-      (this.mode === 'mock'
-        ? { flutterwave: new MockProvider(), paystack: new MockProvider() }
-        : {
-            ...(process.env.FLUTTERWAVE_SECRET_KEY
-              ? { flutterwave: new FlutterwaveProvider(process.env.FLUTTERWAVE_SECRET_KEY) }
-              : {}),
-            ...(process.env.PAYSTACK_SECRET_KEY
-              ? { paystack: new PaystackProvider(process.env.PAYSTACK_SECRET_KEY) }
-              : {}),
-          });
+      {
+        ...(this.mode === 'mock'
+          ? { flutterwave: new MockProvider(), paystack: new MockProvider() }
+          : {
+              ...(process.env.FLUTTERWAVE_SECRET_KEY
+                ? { flutterwave: new FlutterwaveProvider(process.env.FLUTTERWAVE_SECRET_KEY) }
+                : {}),
+              ...(process.env.PAYSTACK_SECRET_KEY
+                ? { paystack: new PaystackProvider(process.env.PAYSTACK_SECRET_KEY) }
+                : {}),
+            }),
+        ...(opaySandboxEnabled
+          ? {
+              opay: new OpaySandboxProvider({
+                publicKey: process.env.OPAY_SANDBOX_PUBLIC_KEY!,
+                secretKey: process.env.OPAY_SANDBOX_SECRET_KEY!,
+                merchantId: process.env.OPAY_SANDBOX_MERCHANT_ID!,
+                callbackUrl: process.env.OPAY_SANDBOX_CALLBACK_URL!,
+              }),
+            }
+          : {}),
+      };
     this.crypto =
       options.crypto ??
       (this.mode === 'mock'

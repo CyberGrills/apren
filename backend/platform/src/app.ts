@@ -22,6 +22,7 @@ import {
 } from './providerRegistry.ts';
 import { MockCryptoGateway } from './cryptoProvider.ts';
 import { validPaystackWebhook } from './paystackProvider.ts';
+import { validOpayCallback } from './opayProvider.ts';
 import { mountPaymentAccounts } from './paymentAccounts.ts';
 import * as S from './store.ts';
 import * as R from './reservations.ts';
@@ -179,7 +180,7 @@ export function createApp(options: AppOptions = {}) {
       }
       if (
         !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
-        !['/api/webhooks/flutterwave', '/api/webhooks/paystack'].includes(req.path) &&
+        !['/api/webhooks/flutterwave', '/api/webhooks/paystack', '/api/webhooks/opay'].includes(req.path) &&
         // Apple's form_post callback is protected by its one-use, browser-bound OAuth state.
         !(req.method === 'POST' && req.path === '/api/auth/social/apple/callback')
       ) {
@@ -1203,43 +1204,95 @@ export function createApp(options: AppOptions = {}) {
   async function receiveWebhook(
     req: Request,
     res: Response,
-    providerId: 'flutterwave' | 'paystack',
+    providerId: 'flutterwave' | 'paystack' | 'opay',
   ) {
     const adapter = providerFor(provider, providerId);
     const raw = (req as Request & { rawBody?: Buffer }).rawBody ?? Buffer.alloc(0);
-    const authenticated =
-      adapter.mode === providerId &&
-      (providerId === 'flutterwave'
-        ? validWebhookSecret(
-            req.get('verif-hash'),
-            options.webhookSecret ?? process.env.FLUTTERWAVE_WEBHOOK_SECRET ?? '',
-          )
-        : validPaystackWebhook(
-            raw,
-            req.get('x-paystack-signature'),
-            process.env.PAYSTACK_SECRET_KEY ?? '',
-          ));
-    if (!authenticated) return fail(401, 'WEBHOOK_REJECTED', 'Webhook authentication failed.');
-    const event = z
-      .object({
-        event: z.string().max(100),
-        data: z.object({
-          id: z.union([z.string(), z.number()]),
-          tx_ref: z.string().max(150).optional(),
-          reference: z.string().max(150).optional(),
-          status: z.string().max(80),
+    let event: {
+      event: string;
+      data: { id: string; reference: string; status: string };
+    };
+    if (providerId === 'opay') {
+      const callback = z.object({
+        type: z.string().max(80),
+        sha512: z.string().max(128),
+        payload: z.object({
+          amount: z.string().max(30),
+          currency: z.string().max(3),
+          country: z.string().max(2),
+          reference: z.string().max(150),
+          refunded: z.boolean(),
+          status: z.string().max(30),
+          timestamp: z.string().max(50),
+          token: z.string().max(100),
+          transactionId: z.string().max(100),
         }),
-      })
-      .parse(parseProviderJson(raw.toString('utf8')));
-    if (providerId === 'paystack' && event.event !== 'charge.success')
-      return { received: true, ignored: true };
-    const reference = providerId === 'paystack' ? event.data.reference : event.data.tx_ref;
-    if (!reference || !/^[1-9]\d{0,39}$/.test(String(event.data.id)))
+      }).parse(parseProviderJson(raw.toString('utf8')));
+      const authenticated =
+        adapter.mode === 'opay' &&
+        callback.payload.country === 'NG' &&
+        callback.payload.currency === 'NGN' &&
+        validOpayCallback(
+          callback.payload,
+          callback.sha512,
+          process.env.OPAY_SANDBOX_SECRET_KEY ?? '',
+        );
+      if (!authenticated) return fail(401, 'WEBHOOK_REJECTED', 'Webhook authentication failed.');
+      if (callback.type !== 'transaction-status')
+        return { received: true, ignored: true };
+      event = {
+        event: callback.type,
+        data: {
+          id: callback.payload.transactionId,
+          reference: callback.payload.reference,
+          status: callback.payload.status,
+        },
+      };
+    } else {
+      const authenticated =
+        adapter.mode === providerId &&
+        (providerId === 'flutterwave'
+          ? validWebhookSecret(
+              req.get('verif-hash'),
+              options.webhookSecret ?? process.env.FLUTTERWAVE_WEBHOOK_SECRET ?? '',
+            )
+          : validPaystackWebhook(
+              raw,
+              req.get('x-paystack-signature'),
+              process.env.PAYSTACK_SECRET_KEY ?? '',
+            ));
+      if (!authenticated) return fail(401, 'WEBHOOK_REJECTED', 'Webhook authentication failed.');
+      const parsed = z
+        .object({
+          event: z.string().max(100),
+          data: z.object({
+            id: z.union([z.string(), z.number()]),
+            tx_ref: z.string().max(150).optional(),
+            reference: z.string().max(150).optional(),
+            status: z.string().max(80),
+          }),
+        })
+        .parse(parseProviderJson(raw.toString('utf8')));
+      if (providerId === 'paystack' && parsed.event !== 'charge.success')
+        return { received: true, ignored: true };
+      const reference = providerId === 'paystack' ? parsed.data.reference : parsed.data.tx_ref;
+      if (!reference)
+        return fail(422, 'INVALID_EVENT', 'Provider event identity is invalid.');
+      event = {
+        event: parsed.event,
+        data: { id: String(parsed.data.id), reference, status: parsed.data.status },
+      };
+    }
+    const validReference =
+      providerId === 'opay'
+        ? /^[A-Za-z0-9._-]{1,150}$/.test(event.data.reference)
+        : /^[A-Za-z0-9.=-]{1,150}$/.test(event.data.reference);
+    if (!validReference || !/^[1-9]\d{0,39}$/.test(event.data.id))
       return fail(422, 'INVALID_EVENT', 'Provider event identity is invalid.');
     const payment = await one(
       pool,
       'SELECT payment_provider_id FROM seven.payment_attempts WHERE merchant_reference=$1',
-      [reference],
+      [event.data.reference],
     );
     if (!payment || Number(payment.payment_provider_id) !== providerIds[providerId])
       return fail(409, 'WRONG_PROVIDER', 'The event does not match a payment for this provider.');
@@ -1250,8 +1303,8 @@ export function createApp(options: AppOptions = {}) {
         `${event.event}:${event.data.id}:${event.data.status}`,
         event.event,
         {
-          id: String(event.data.id),
-          reference,
+          id: event.data.id,
+          reference: event.data.reference,
           fingerprint: (req as Request & { payloadHash?: string }).payloadHash,
         },
         providerIds[providerId],
@@ -1265,6 +1318,8 @@ export function createApp(options: AppOptions = {}) {
   }
   route('post', '/webhooks/flutterwave', (req, res) => receiveWebhook(req, res, 'flutterwave'));
   route('post', '/webhooks/paystack', (req, res) => receiveWebhook(req, res, 'paystack'));
+  route('post', '/webhooks/opay', (req, res) => receiveWebhook(req, res, 'opay'));
+
   route('get', '/me/overview', async (_req, res): Promise<C.CustomerOverview> => {
     const actor = actorFor(res);
     const rs = await rows(
@@ -2236,11 +2291,24 @@ export function createApp(options: AppOptions = {}) {
     requireRole(actor, ['ADMIN']);
     const input = parse(C.subaccountInput, req);
     const adapter = providerFor(provider, input.provider);
-    const verified = await adapter.subaccount(input.subaccountCode);
-    if (String(verified.subaccount_id) !== input.subaccountCode)
-      return fail(409, 'SUBACCOUNT_MISMATCH', 'Provider did not verify this business subaccount.');
+    const verified = (input.provider === 'opay'
+      ? {
+          merchant_id: process.env.OPAY_SANDBOX_MERCHANT_ID,
+          currency: 'NGN',
+          country: 'NG',
+          active: true,
+          sandbox: true,
+        }
+      : await adapter.subaccount(input.subaccountCode)) as Record<string, unknown>;
+    if (
+      input.provider === 'opay'
+        ? adapter.mode !== 'opay' || input.subaccountCode !== process.env.OPAY_SANDBOX_MERCHANT_ID
+        : String(verified.subaccount_id) !== input.subaccountCode
+    )
+      return fail(409, 'SUBACCOUNT_MISMATCH', 'Provider did not verify this business payment account.');
     if (
       adapter.mode !== 'mock' &&
+      input.provider !== 'opay' &&
       (!/^\d{10}$/.test(String(verified.account_number ?? '')) ||
         (verified.currency && verified.currency !== 'NGN') ||
         (verified.country && verified.country !== 'NG') ||

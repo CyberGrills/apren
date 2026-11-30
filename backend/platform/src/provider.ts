@@ -25,7 +25,7 @@ export interface ProviderRefund {
   amountMinor: number;
 }
 export interface PaymentProvider {
-  mode: 'mock' | 'flutterwave' | 'paystack' | 'crypto';
+  mode: 'mock' | 'flutterwave' | 'paystack' | 'crypto' | 'opay';
   checkout(input: ProviderCheckout): Promise<string>;
   verify(reference: string, transactionId?: string): Promise<ProviderReceipt>;
   refund(transactionId: string, amountMinor: number, reason: string): Promise<ProviderRefund>;
