@@ -43,7 +43,7 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
       )}
       {digits && (
         <a className="btn btn-secondary" href={'tel:' + digits}>
-          Call to enquire
+          Call to book
         </a>
       )}
       {business.contactEmail && (
