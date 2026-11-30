@@ -250,7 +250,7 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
         errorName: error instanceof Error ? error.name : 'UnknownError',
         requestId: res.locals.requestId,
       }));
-      const codes: Record<string, string> = { SOCIAL_EXISTING_ACCOUNT: 'existing_account', SOCIAL_ALREADY_LINKED: 'already_linked', SOCIAL_EMAIL_UNVERIFIED: 'email_unverified', SOCIAL_CANCELLED: 'cancelled', SOCIAL_REAUTHENTICATION_REQUIRED: 'reauthenticate', SOCIAL_ACCOUNT_UNAVAILABLE: 'unavailable' };
+      const codes: Record<string, string> = { SOCIAL_EXISTING_ACCOUNT: 'existing_account', SOCIAL_ALREADY_LINKED: 'already_linked', SOCIAL_EMAIL_UNVERIFIED: 'email_unverified', SOCIAL_CANCELLED: 'cancelled', SOCIAL_REAUTHENTICATION_REQUIRED: 'reauthenticate', SOCIAL_ACCOUNT_UNAVAILABLE: 'unavailable', SOCIAL_STATE_INVALID: 'state_invalid' };
       const code = error instanceof ApiError ? codes[error.code] ?? 'failed' : 'failed';
       const destination = new URLSearchParams({ authError: code });
       // Only the browser-bound stored attempt supplies this destination, never callback query data.
