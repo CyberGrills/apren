@@ -102,6 +102,33 @@ test('public directory renders canonical business profiles separately from booki
   assert.match(businessCard, /Property evidence requires review/);
 });
 
+test('business directory cards expose working contact-to-book actions without implying instant 7EVEN inventory', () => {
+  const actions = source('../../frontend/src/pages/public/BusinessBookingActions.tsx');
+  const directory = source('../../frontend/src/lib/nigeriaDirectory.ts');
+  const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
+  const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
+  assert.match(actions, /https:\/\/wa\.me\//);
+  assert.match(actions, /mailto:7seven\.com\.ng@gmail\.com/);
+  assert.match(businessCard, /BusinessBookingActions/);
+  assert.match(listingCard, /BusinessBookingActions/);
+  assert.match(directory, /Merry Spill Hotel and Apartment/);
+  assert.match(directory, /merryspillhotelandapartment@gmail\.com/);
+  assert.match(directory, /\+234 913 080 5610/);
+  assert.match(directory, /Classic Standard Room/);
+  assert.match(directory, /Presidential Apartment/);
+  assert.match(directory, /First Star Hotel/);
+});
+
+test('published offering cards have explicit booking CTAs and the loader stacks three 7 marks', () => {
+  const ui = source('../../frontend/src/components/ui.tsx');
+  const loaderStyles = source('../../frontend/src/styles/brand-intro.css');
+  assert.match(ui, /offering-booking-cta/);
+  assert.match(ui, /seven-loading-stack/);
+  assert.match(ui, /<Brand compact \/>[\s\S]*?<Brand compact \/>[\s\S]*?<Brand compact \/>/);
+  assert.match(loaderStyles, /@keyframes seven-stack-pop/);
+  assert.match(loaderStyles, /var\(--season-accent\)/);
+});
+
 test('customer wallet, benefits and exchange routes expose existing reward operations', () => {
   assert.ok(app.includes('path="/app/points" element={<AccountPage tab="wallet" />}'));
   assert.ok(app.includes('path="/app/benefits" element={<AccountPage tab="benefits" />}'));
