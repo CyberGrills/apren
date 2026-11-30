@@ -1,5 +1,6 @@
 import { getDirectorySourceFreshness, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { OfflineSaveButton } from '../../components/OfflineSaveButton.tsx';
+import { BusinessBookingActions } from './BusinessBookingActions.tsx';
 
 const categoryLabel = {
   STAY: 'Stay',
@@ -11,24 +12,30 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
   return (
     <article className="seven-directory-card">
-      <a
-        className="seven-directory-image-link"
-        href={listing.sourceUrl}
-        target="_blank"
-        rel="noreferrer noopener"
-        aria-label={`View ${listing.name} at its source website`}
-      >
-        <img
-          src={listing.imageUrl}
-          alt={`${listing.name} in ${listing.city}, ${listing.state}`}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={(event) => {
-            event.currentTarget.style.visibility = 'hidden';
-          }}
-        />
-      </a>
+      {listing.imageUrl ? (
+        <a
+          className="seven-directory-image-link"
+          href={listing.sourceUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label={`View ${listing.name} at its source website`}
+        >
+          <img
+            src={listing.imageUrl}
+            alt={`${listing.name} in ${listing.city}, ${listing.state}`}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={(event) => {
+              event.currentTarget.style.visibility = 'hidden';
+            }}
+          />
+        </a>
+      ) : (
+        <div className="seven-directory-image-link seven-business-directory-photo-placeholder" role="img" aria-label={`Original ${listing.name} photos are being added`}>
+          <span>Property photos being added</span>
+        </div>
+      )}
       <div className="seven-directory-card-body">
         <div className="seven-directory-card-meta">
           <span>{categoryLabel[listing.kind]}</span>
@@ -55,14 +62,16 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
         >
           View source listing <span aria-hidden="true">↗</span>
         </a>
-        <a
-          className="seven-directory-photo-credit"
-          href={listing.imageSourceUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          Photo: {listing.imageSourceName}
-        </a>
+        {listing.imageSourceUrl && (
+          <a
+            className="seven-directory-photo-credit"
+            href={listing.imageSourceUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            Photo: {listing.imageSourceName}
+          </a>
+        )}
         {listing.publishedRateNotes && (
           <section className="seven-directory-rate-notes" aria-label="Published third-party rate references">
             <p className="public-eyebrow">Published rate references · not live quotes</p>
@@ -98,11 +107,15 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             Email: <a href={`mailto:${listing.contactEmail}`}>{listing.contactEmail}</a>
           </p>
         )}
-        {listing.officialBookingUrl && (
-          <a className="btn btn-primary seven-directory-direct-booking" href={listing.officialBookingUrl} target="_blank" rel="noreferrer noopener">
-            Check dates with Kiniz <span aria-hidden="true">↗</span>
-          </a>
-        )}
+        <BusinessBookingActions business={{
+          name: listing.name,
+          contactPhone: listing.contactPhone,
+          contactWhatsapp: listing.contactWhatsapp,
+          contactEmail: listing.contactEmail,
+          websiteContactEmail: listing.websiteContactEmail,
+          websiteUrl: listing.websiteUrl,
+          officialBookingUrl: listing.officialBookingUrl,
+        }} />
         <p className="seven-directory-disclaimer">Not bookable or payable through 7even yet. Use the official or marketplace booking flow for date-specific rates and payment protections.</p>
       </div>
     </article>
