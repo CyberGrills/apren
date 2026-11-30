@@ -38,7 +38,7 @@ export interface DirectoryListing {
   websiteContactEmail?: string;
   websiteUrl?: string;
   externalListings?: { label: string; url: string }[];
-  publishedRateNotes?: { roomType: string; rate: string; source: string; url: string }[];
+  publishedRateNotes?: { roomType: string; rate: string; source: string; url: string; description?: string }[];
   facilityHighlights?: string[];
   mission?: string;
   vision?: string;
@@ -726,12 +726,12 @@ export const sevenPartnerDirectoryListings: DirectoryListing[] = [
       { label: 'Contact and directions', url: 'https://merryspillhotel.com/contact/' },
     ],
     publishedRateNotes: [
-      { roomType: 'Classic Standard Room', rate: '₦50,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
-      { roomType: 'Deluxe Signature Room', rate: '₦55,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
-      { roomType: 'Premium Deluxe Room', rate: '₦70,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
-      { roomType: 'Executive Deluxe Room', rate: '₦100,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
-      { roomType: 'Luxury Studio Apartment', rate: '₦150,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
-      { roomType: 'Presidential Apartment', rate: '₦200,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/' },
+      { roomType: 'Classic Standard Room', rate: '₦50,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Stylish comfort, generous space, modern amenities, and a relaxing atmosphere for a restful stay.' },
+      { roomType: 'Deluxe Signature Room', rate: '₦55,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Spacious living, elegant interiors, premium amenities, and comfort for a memorable stay.' },
+      { roomType: 'Premium Deluxe Room', rate: '₦70,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'A beautifully appointed room with modern conveniences, stylish surroundings, and everyday comfort.' },
+      { roomType: 'Executive Deluxe Room', rate: '₦100,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Refined comfort, tasteful interiors, essential amenities, and a peaceful setting for business or leisure.' },
+      { roomType: 'Luxury Studio Apartment', rate: '₦150,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Stylish comfort, generous space, modern amenities, and a relaxing atmosphere for extended stays or private getaways.' },
+      { roomType: 'Presidential Apartment', rate: '₦200,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Spacious living, elegant interiors, premium amenities, and exceptional comfort for an elevated stay.' },
     ],
   },
   {
