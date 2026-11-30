@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImagePlus, LoaderCircle, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImagePlus, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorNotice, Loading, PageHeader, StatusBadge, useFeedback } from '../../components/ui.tsx';
 import { useApi } from '../../hooks/useApi.ts';
@@ -202,7 +202,7 @@ export function CreatorStudioPage() {
             <fieldset disabled={!canEditProfile || !!busy}><legend>Creative disciplines</legend><div className="creator-checkbox-grid">{disciplines.map(([value, label]) => <label key={value}><input type="checkbox" name="disciplines" value={label} defaultChecked={creator?.disciplines.includes(label) ?? false} />{label}</label>)}</div></fieldset>
             <label>Biography<textarea name="biography" required minLength={30} maxLength={1500} rows={5} defaultValue={creator?.biography ?? ''} disabled={!canEditProfile || !!busy} placeholder="Tell audiences about your practice, influences and the stories behind your work." /></label>
             <label>Portfolio links <span className="creator-help">One HTTPS link per line · up to five</span><textarea name="portfolioUrls" rows={3} defaultValue={creator?.portfolioUrls.join('\n') ?? ''} disabled={!canEditProfile || !!busy} placeholder="https://your-portfolio.example" /></label>
-            {canEditProfile && <div className="creator-form-actions"><button className="btn btn-primary" type="submit" disabled={!!busy}>{busy === 'profile' ? <LoaderCircle className="spin" size={16} /> : null}Save profile</button>{creator && <button className="btn btn-secondary" type="button" onClick={() => void submitProfile()} disabled={!!busy || creator.profileStatus === 'PENDING_REVIEW'}>Submit for verification</button>}</div>}
+            {canEditProfile && <div className="creator-form-actions"><button className="btn btn-primary" type="submit" disabled={!!busy}>{busy === 'profile' ? <Loading inline label="Saving profile" /> : null}Save profile</button>{creator && <button className="btn btn-secondary" type="button" onClick={() => void submitProfile()} disabled={!!busy || creator.profileStatus === 'PENDING_REVIEW'}>Submit for verification</button>}</div>}
           </form>
         </section>
 
