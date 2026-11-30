@@ -1078,7 +1078,7 @@ export function createApp(options: AppOptions = {}) {
     if (!row) return fail(404, 'NOT_FOUND', 'Payment not found.');
     const actor = actorFor(res);
     await authorizeReservation(actor, row.reservation_id);
-    if ((process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : environment === 'production') && Number(row.payment_provider_id) === 4) {
+    if ((process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : environment === 'production') && Number(row.payment_provider_id) === providerIds.opay) {
       const tester = await one(
         pool,
         'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
