@@ -105,3 +105,26 @@ for (const role of ['CUSTOMER', 'BUSINESS_OWNER', 'RECEPTION', 'ADMIN'] as const
     await expect(page.locator('.customer-profile-avatar-image')).toHaveAttribute('src', 'https://storage.test/avatar-view');
   });
 }
+
+
+test('sign-in transitions to the customer profile without a blocking full-screen layer', async ({ page }) => {
+  await installApiMocks(page, null);
+  await page.route('**/api/auth/login', route => route.fulfill({ json: session('CUSTOMER') }));
+  await page.goto('/login?returnTo=%2Fapp%2Fprofile');
+
+  await page.getByLabel('Email address').fill('browser@example.test');
+  await page.getByLabel('Password').fill('correct-test-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(page).toHaveURL(/\/app\/profile$/);
+  await expect(page.getByRole('heading', { name: 'Make yourself at home.', level: 2 })).toBeVisible();
+  await expect(page.getByLabel('Your name')).toBeVisible();
+
+  const layers = await page.evaluate(() => ({
+    watermark: getComputedStyle(document.querySelector('.apren-watermark')!).zIndex,
+    content: getComputedStyle(document.querySelector('.app-content')!).zIndex,
+    loading: document.querySelector('.permission-screen [aria-busy="true"]') !== null,
+  }));
+  expect(Number(layers.watermark)).toBeLessThan(Number(layers.content));
+  expect(layers.loading).toBe(false);
+});
