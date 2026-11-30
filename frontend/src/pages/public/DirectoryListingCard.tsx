@@ -12,7 +12,7 @@ const categoryLabel = {
 export function DirectoryListingCard({ listing }: { listing: DirectoryListing }) {
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
   const [imageFailed, setImageFailed] = useState(false);
-  const roomBookingPhone = (listing.contactWhatsapp ?? '').replace(/\\D/g, '');
+  const roomBookingPhone = (listing.contactWhatsapp ?? '').replace(/\D/g, '');
   return (
     <article className="seven-directory-card">
       {listing.imageUrl && !imageFailed ? (
