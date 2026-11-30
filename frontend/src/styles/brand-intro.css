@@ -140,3 +140,79 @@
 .seven-loading-inline .brand-intro-inline {
   flex: 0 0 auto;
 }
+
+
+/* Neo-style loading: quiet emerald progress on a near-black surface. */
+.seven-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1rem;
+  background: #090b0a;
+  color: #dce7df;
+}
+
+.seven-loading-spinner {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgb(52 211 153 / 18%);
+  border-top-color: #34d399;
+  border-right-color: #34d399;
+  border-radius: 50%;
+  animation: seven-neo-spin 850ms linear infinite;
+}
+
+.seven-loading-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.5rem;
+}
+
+.seven-loading-inline .seven-loading-spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+.seven-skeleton {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0.75rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #202522;
+}
+
+.seven-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(220 231 223 / 8%), transparent);
+  animation: seven-neo-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes seven-neo-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes seven-neo-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seven-loading-spinner,
+  .seven-skeleton::after {
+    animation: none;
+  }
+  .seven-skeleton::after {
+    display: none;
+  }
+}
