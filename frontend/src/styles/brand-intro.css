@@ -142,7 +142,7 @@
 }
 
 
-/* Seasonal 7EVEN mark loader: the existing theme tokens drive every season and mode. */
+/* Slow, continuous logo-draw loading treatment using the active seasonal Neo tokens. */
 .seven-loading-screen {
   position: fixed;
   inset: 0;
@@ -154,7 +154,7 @@
   padding: 1.25rem;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--season-accent) 10%, transparent), transparent 58%),
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--season-accent) 12%, transparent), transparent 58%),
     var(--paper);
   color: var(--season-accent);
 }
@@ -168,48 +168,45 @@
 }
 
 .seven-loading-mark {
-  position: relative;
   display: grid;
   place-items: center;
-  width: clamp(3.25rem, 16vw, 4.75rem);
+  width: clamp(3.5rem, 18vw, 5.25rem);
   aspect-ratio: 184 / 214;
-  overflow: hidden;
   color: var(--season-accent);
-  isolation: isolate;
+  filter: drop-shadow(0 0 0.8rem color-mix(in srgb, var(--season-accent) 22%, transparent));
 }
 
 .seven-loading-mark .brand {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 34vh;
+  max-height: 38vh;
   color: inherit;
-  filter: drop-shadow(0 0 0.65rem color-mix(in srgb, currentColor 18%, transparent));
 }
 
-.seven-loading-mark::after {
-  position: absolute;
-  z-index: 1;
-  top: -18%;
-  bottom: -18%;
-  left: -72%;
-  width: 42%;
-  content: "";
-  transform: skewX(-19deg);
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 88%, var(--season-accent)), transparent);
-  filter: blur(5px);
-  opacity: 0;
-  pointer-events: none;
-  animation: seven-mark-light-sweep 1.9s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+.seven-loading-mark .brand-stroke-first,
+.seven-loading-mark .brand-stroke-second {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: seven-logo-draw 5.2s cubic-bezier(0.42, 0, 0.22, 1) infinite;
+}
+
+.seven-loading-mark .brand-stroke-second {
+  animation-delay: 420ms;
 }
 
 .seven-loading-inline .seven-loading-mark {
-  width: 1.55rem;
+  width: 1.65rem;
   flex: 0 0 auto;
 }
 
-.seven-loading-inline .seven-loading-mark::after {
-  animation-duration: 2.4s;
+.seven-loading-inline .brand-stroke-first,
+.seven-loading-inline .brand-stroke-second {
+  animation-duration: 4.2s;
 }
 
 .seven-skeleton {
@@ -227,15 +224,27 @@
   inset: 0;
   content: "";
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--season-accent) 13%, transparent), transparent);
-  animation: seven-neo-shimmer 1.7s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--season-accent) 15%, transparent), transparent);
+  animation: seven-neo-shimmer 1.9s ease-in-out infinite;
 }
 
-@keyframes seven-mark-light-sweep {
-  0%, 12% { left: -72%; opacity: 0; }
-  24% { opacity: 0.82; }
-  62% { opacity: 0.55; }
-  82%, 100% { left: 132%; opacity: 0; }
+@keyframes seven-logo-draw {
+  0% {
+    stroke-dashoffset: 900;
+    fill: transparent;
+  }
+  62% {
+    stroke-dashoffset: 0;
+    fill: transparent;
+  }
+  78%, 92% {
+    stroke-dashoffset: 0;
+    fill: currentColor;
+  }
+  100% {
+    stroke-dashoffset: 900;
+    fill: transparent;
+  }
 }
 
 @keyframes seven-neo-shimmer {
@@ -243,7 +252,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seven-loading-mark::after,
+  .seven-loading-mark .brand-stroke-first,
+  .seven-loading-mark .brand-stroke-second {
+    animation: none;
+    stroke: none;
+    fill: currentColor;
+  }
   .seven-skeleton::after {
     animation: none;
     display: none;
