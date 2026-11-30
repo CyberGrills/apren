@@ -24,6 +24,8 @@ test('hotel results appear directly after search controls without the virtual pi
 test('hotel directory cards expose keyboard-operable image slides and visible source-backed prices', () => {
   assert.match(gallery, /seven-directory-gallery-arrow is-previous/);
   assert.match(gallery, /seven-directory-gallery-arrow is-next/);
+  assert.match(gallery, /onTouchStart=/);
+  assert.match(gallery, /onTouchEnd=/);
   assert.match(gallery, /aria-label=\{\`Next \$\{listing\.name\} photo\`\}/);
   assert.match(gallery, /seven-directory-price-summary/);
   assert.match(gallery, /leadRate\.rate/);
