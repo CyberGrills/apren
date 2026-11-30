@@ -356,7 +356,8 @@ test('migration ledger RLS remains restricted to the two existing server roles',
 test('Explore surfaces approved directory profiles and source-backed dining and experience listings without enabling bookings', () => {
   assert.match(explore, /\/directory\?kind=/);
   assert.match(explore, /offering\.businessId === profile\.id/);
-  assert.match(explore, /if \(kind === 'STAY'\) return \[\]/);
+  assert.match(explore, /sevenPartnerDirectoryListings/);
+  assert.match(explore, /const candidates = kind === 'STAY'/);
   assert.match(explore, /listing\.kind !== kind/);
   assert.match(explore, /BusinessDirectoryCard key=\{profile\.id\}/);
   assert.match(explore, /DirectoryListingCard key=\{listing\.id\}/);
