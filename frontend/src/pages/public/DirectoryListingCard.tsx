@@ -12,6 +12,7 @@ const categoryLabel = {
 export function DirectoryListingCard({ listing }: { listing: DirectoryListing }) {
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
   const [imageFailed, setImageFailed] = useState(false);
+  const roomBookingPhone = (listing.contactWhatsapp ?? '').replace(/\\D/g, '');
   return (
     <article className="seven-directory-card">
       {listing.imageUrl && !imageFailed ? (
@@ -95,7 +96,9 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
               {listing.publishedRateNotes.map((note) => (
                 <li key={`${note.source}:${note.roomType}`}>
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
-                  <span>{note.rate}</span>
+                  <span className="seven-directory-rate-booking"><strong>{note.rate}</strong>{listing.bookingMode === 'EXTERNAL' && roomBookingPhone && (
+                    <a className="btn btn-secondary" href={'https://wa.me/' + roomBookingPhone + '?text=' + encodeURIComponent('Hello Merry Spill, I found you on 7EVEN and would like to book the ' + note.roomType + ' at the published price ' + note.rate + '. Please confirm availability for my dates, the final total, and payment instructions.')} target="_blank" rel="noopener noreferrer">Book this room</a>
+                  )}</span>
                 </li>
               ))}
             </ul>
