@@ -227,6 +227,25 @@
   animation-duration: 5.2s;
 }
 
+.seven-skeleton {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0.75rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--season-accent) 11%, var(--surface));
+}
+
+.seven-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--season-accent) 15%, transparent), transparent);
+  animation: seven-neo-shimmer 1.9s ease-in-out infinite;
+}
+
 @keyframes seven-logo-trace {
   0%, 4% { stroke-dashoffset: 620; }
   62% { stroke-dashoffset: 0; }
