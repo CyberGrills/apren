@@ -1034,6 +1034,41 @@ export function createApp(options: AppOptions = {}) {
       (actor) => P.checkout(pool, provider, actor, id(req), publicOrigin, input),
     );
   });
+  // Compatibility endpoint used by the hotel booking dialog. It delegates to the
+  // same reservation-bound checkout and never trusts a browser-supplied redirect.
+  route('post', '/bookings/:id/pay/opay', async (req, res) => {
+    const input = z.strictObject({ returnUrl: z.url() }).parse(req.body);
+    const reservationId = id(req);
+    const requestedOrigin = new URL(input.returnUrl).origin;
+    if (!allowedOrigins.has(requestedOrigin))
+      return fail(400, 'INVALID_RETURN_URL', 'Return URL must use the 7EVEN website origin.');
+    return financialMutation(
+      req,
+      res,
+      (actor) => authorizeReservation(actor, reservationId),
+      async (actor) => {
+        const options = await P.paymentOptions(pool, provider, actor, reservationId);
+        if (!options.fiat.available || options.fiat.provider !== 'opay' || !options.fiat.sandbox)
+          return fail(409, 'OPAY_SANDBOX_UNAVAILABLE', 'OPay sandbox checkout is not enabled for this account.');
+        const checkout = await P.checkout(
+          pool,
+          provider,
+          actor,
+          reservationId,
+          publicOrigin,
+          { method: 'FIAT' },
+        );
+        if (checkout.provider !== 'opay' || checkout.mode !== 'opay')
+          return fail(409, 'OPAY_SANDBOX_UNAVAILABLE', 'This booking did not resolve to the OPay sandbox provider.');
+        return {
+          cashierUrl: checkout.checkoutUrl,
+          paymentId: checkout.paymentId,
+          reference: checkout.reference,
+          mode: checkout.mode,
+        };
+      },
+    );
+  });
   route('get', '/payments/:id/checkout', async (req, res) => {
     const row = await one(
       pool,
