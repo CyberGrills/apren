@@ -242,7 +242,7 @@ test('multi-provider PostgreSQL API, upgrade and financial invariants', {
       assert.ok(listed.data.some((item) => item.testerId === second.data.testerId && item.revokedAt === null));
       const forbidden = await guest.request('/admin/payment-sandbox/testers');
       assert.equal(forbidden.status, 403);
-      const revoked = await admin.request('/admin/payment-sandbox/testers/' + first.data.testerId + '/revoke', 'POST', {
+      const revoked = await admin.request<{ active: boolean }>('/admin/payment-sandbox/testers/' + first.data.testerId + '/revoke', 'POST', {
         reason: 'Investor testing access ended',
       });
       assert.equal(revoked.status, 200, JSON.stringify(revoked));
