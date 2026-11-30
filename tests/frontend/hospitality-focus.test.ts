@@ -122,6 +122,8 @@ test('business directory cards expose working contact-to-book actions without im
   assert.match(directory, /https:\/\/wa\.me\/2349130805610/);
   assert.match(actions, /bookingActionLabel/);
   assert.match(listingCard, /External booking available/);
+  assert.match(listingCard, /Book this room/);
+  assert.match(listingCard, /note\.roomType/);
   assert.match(listingCard, /hotel’s official WhatsApp booking channel/);
   assert.match(directory, /First Star Hotel/);
 });
