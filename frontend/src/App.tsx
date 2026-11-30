@@ -1,5 +1,5 @@
 import type { Role } from '@7even/contracts';
-import { Component, lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -108,39 +108,16 @@ function ScrollPosition() {
   return null;
 }
 function FatalFailure() {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    if (open) ref.current?.showModal();
-  }, [open]);
   return (
     <main className="permission-screen" id="main-content">
-      <PageHeader title="Find your way back." />
-      <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
-        Reload 7even
-      </button>
-      {open && (
-        <dialog
-          ref={ref}
-          className="feedback-popup feedback-error"
-          aria-labelledby="fatal-heading"
-          onCancel={(event) => {
-            event.preventDefault();
-            setOpen(false);
-          }}
-        >
-          <h2 id="fatal-heading">Something interrupted this page.</h2>
-          <p>Please reload and try again. Your confirmed records are kept on the server.</p>
-          <div className="feedback-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
-              Close
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
-              Reload 7even
-            </button>
-          </div>
-        </dialog>
-      )}
+      <PageHeader title="We hit a page error." />
+      <section className="panel" role="alert" aria-live="assertive">
+        <h2>Something interrupted this page.</h2>
+        <p>Please reload and try again. Your confirmed records are kept on the server.</p>
+        <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
+          Reload 7even
+        </button>
+      </section>
     </main>
   );
 }
