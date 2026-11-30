@@ -68,7 +68,11 @@ export function socialErrorMessage(code: string) {
     return 'This account is not available. Contact 7even support.';
   if (code === 'cancelled')
     return 'Sign-in was cancelled. You can try again or use your email and password.';
-  return 'We could not complete that sign-in. Please try again or use your email and password.';
+  if (code === 'state_invalid')
+    return 'Google could not verify this sign-in attempt in the current browser. Start again from the 7EVEN sign-in page and complete the flow in the same browser.';
+  if (code === 'failed')
+    return 'Google sign-in could not be completed. Start a fresh attempt. If this email already has a 7EVEN account, sign in with that account first, then connect Google from your profile.';
+  return 'We could not complete that sign-in. Please start again or use your email and password.';
 }
 
 export function AuthenticationOptions({
