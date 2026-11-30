@@ -2202,6 +2202,74 @@ export function createApp(options: AppOptions = {}) {
     const businessId = req.query.businessId === undefined ? undefined : z.uuid().parse(req.query.businessId);
     return listingReadiness(pool, { businessId, production: environment === 'production' });
   });
+  route('get', '/admin/payment-sandbox/testers', async (_req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    return rows(pool, `
+      SELECT t.tester_id AS "testerId",u.email,u.display_name AS "displayName",
+             t.granted_at AS "grantedAt",t.revoked_at AS "revokedAt",
+             grantor.email AS "grantedBy"
+      FROM seven.opay_sandbox_testers t
+      JOIN seven.users u ON u.user_id=t.user_id
+      JOIN seven.users grantor ON grantor.user_id=t.granted_by
+      ORDER BY t.granted_at DESC
+      LIMIT 500
+    `);
+  });
+  route('post', '/admin/payment-sandbox/testers', async (req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    const input = z.strictObject({
+      email: z.email().trim().toLowerCase(),
+      reason: z.string().trim().min(5).max(300),
+    }).parse(req.body);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['ADMIN']);
+      const user = await one<{ user_id: string; email: string; display_name: string }>(
+        db,
+        `SELECT u.user_id,u.email,u.display_name FROM seven.users u
+         JOIN seven.roles role ON role.role_id=u.role_id
+         WHERE lower(u.email)=lower($1) AND u.is_active AND role.role_code='CUSTOMER'
+         FOR UPDATE OF u`,
+        [input.email],
+      );
+      if (!user)
+        return fail(404, 'CUSTOMER_ACCOUNT_NOT_FOUND', 'An active customer account with that email was not found.');
+      let grant = await one<{ tester_id: string }>(
+        db,
+        'UPDATE seven.opay_sandbox_testers SET revoked_at=NULL,granted_by=$2,granted_at=now(),reason=$3 WHERE user_id=$1 AND revoked_at IS NOT NULL RETURNING tester_id',
+        [user.user_id, actor.id, input.reason],
+      );
+      if (!grant)
+        grant = await one<{ tester_id: string }>(
+          'INSERT INTO seven.opay_sandbox_testers(tester_id,user_id,granted_by,reason) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING tester_id',
+          [randomUUID(), user.user_id, actor.id, input.reason],
+        );
+      if (!grant)
+        grant = await one<{ tester_id: string }>(
+          'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+          [user.user_id],
+        );
+      await S.audit(db, actor, null, 'payment.opay_sandbox_access_granted', grant?.tester_id ?? user.user_id, input.reason);
+      return { testerId: grant?.tester_id, email: user.email, displayName: user.display_name, active: true };
+    });
+  });
+  route('post', '/admin/payment-sandbox/testers/:id/revoke', async (req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    const input = z.strictObject({ reason: z.string().trim().min(5).max(300) }).parse(req.body);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['ADMIN']);
+      const testerId = id(req);
+      const revoked = await one<{ tester_id: string; email: string }>(
+        db,
+        `UPDATE seven.opay_sandbox_testers t SET revoked_at=coalesce(t.revoked_at,now())
+         FROM seven.users u WHERE t.tester_id=$1 AND u.user_id=t.user_id
+         RETURNING t.tester_id,u.email`,
+        [testerId],
+      );
+      if (!revoked) return fail(404, 'TESTER_NOT_FOUND', 'Sandbox tester account was not found.');
+      await S.audit(db, actor, null, 'payment.opay_sandbox_access_revoked', testerId, input.reason);
+      return { testerId: revoked.tester_id, email: revoked.email, active: false };
+    });
+  });
   route('post', '/admin/businesses/:id/status', async (req, res) => {
     requireRole(actorFor(res), ['ADMIN']);
     const input = parse(C.businessStatusInput, req);
