@@ -130,7 +130,7 @@ export function PaymentMethodDialog({
             <div className="notice">
               {checkingExisting || !existing
                 ? (pcm ? 'We dey check payment wey don start for this booking…' : 'Checking the payment already started for this booking…')
-                : `This booking already has ${existing.method === 'USDC_BASE' ? 'a USDC payment' : `a ${existing.provider === 'paystack' ? 'Paystack' : 'Flutterwave'} payment`}. Continue that payment to avoid paying twice.`}
+                : `This booking already has ${existing.method === 'USDC_BASE' ? 'a USDC payment' : `a ${existing.provider === 'opay' ? 'OPay' : existing.provider === 'paystack' ? 'Paystack' : 'Flutterwave'} payment`}. Continue that payment to avoid paying twice.`}
             </div>
           ) : (
             <fieldset className="payment-methods" disabled={busy}>
