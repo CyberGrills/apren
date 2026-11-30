@@ -28,7 +28,8 @@ test('hotel directory cards expose keyboard-operable image slides and visible so
   assert.match(gallery, /onTouchEnd=/);
   assert.match(gallery, /aria-label=\{\`Next \$\{listing\.name\} photo\`\}/);
   assert.match(gallery, /seven-directory-price-summary/);
-  assert.match(gallery, /leadRate\.rate/);
+  assert.match(gallery, /rateSummary/);
+  assert.match(gallery, /rates\[rates\.length - 1\]\?\.rate/);
   assert.match(gallery, /not date-specific quotes or live availability/);
   assert.match(styles, /\.seven-directory-gallery-arrow/);
   assert.match(styles, /\.seven-directory-price-summary/);
