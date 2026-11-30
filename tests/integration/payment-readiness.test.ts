@@ -38,7 +38,7 @@ test('mock execution is never represented as live-fiat-ready', () => {
   assert.ok(readiness.missingRequiredConfiguration.includes('PAYMENT_MODE=live'));
 });
 
-test('OPay sandbox readiness is available on preview but never production', () => {
+test('OPay sandbox is enabled on preview and production only behind the explicit demo gate', () => {
   const sandbox = {
     OPAY_SANDBOX_ENABLED: 'true',
     OPAY_SANDBOX_PUBLIC_KEY: 'public',
@@ -49,5 +49,16 @@ test('OPay sandbox readiness is available on preview but never production', () =
     NODE_ENV: 'production',
   } as NodeJS.ProcessEnv;
   assert.equal(paymentReadiness('preview', sandbox).providers.opaySandbox, true);
-  assert.equal(paymentReadiness('production', { ...sandbox, VERCEL_ENV: 'production' }).providers.opaySandbox, false);
+  assert.equal(
+    paymentReadiness('production', { ...sandbox, VERCEL_ENV: 'production' }).providers.opaySandbox,
+    false,
+  );
+  assert.equal(
+    paymentReadiness('production', {
+      ...sandbox,
+      VERCEL_ENV: 'production',
+      OPAY_SANDBOX_PRODUCTION_DEMO: 'true',
+    }).providers.opaySandbox,
+    true,
+  );
 });
