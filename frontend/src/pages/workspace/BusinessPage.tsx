@@ -29,6 +29,7 @@ import { upcomingInventory } from '../../lib/businessWorkspace.ts';
 import { AdminRecords } from './AdminRecords.tsx';
 import { BusinessPayments } from './business/BusinessPayments.tsx';
 import { BusinessNotifications } from './business/BusinessNotifications.tsx';
+import { BusinessBookingRequests } from './business/BusinessBookingRequests.tsx';
 import { BusinessResubmission } from './business/BusinessResubmission.tsx';
 import { BusinessPhotoGallery } from './business/BusinessPhotoGallery.tsx';
 import { StayInventoryManager } from './business/StayInventoryManager.tsx';
@@ -43,7 +44,7 @@ import {
   ReservationTable,
 } from './shared.tsx';
 
-type Tab = 'overview' | 'reservations' | 'offerings' | 'photos' | 'demand' | 'rewards' | 'team' | 'settings' | 'notifications';
+type Tab = 'overview' | 'reservations' | 'requests' | 'offerings' | 'photos' | 'demand' | 'rewards' | 'team' | 'settings' | 'notifications';
 type Editor =
   | { kind: 'offering'; offering?: Offering }
   | { kind: 'availability'; offering: Offering }
@@ -53,6 +54,7 @@ type Editor =
 const titles: Record<Tab, string> = {
   overview: 'A good day starts here.',
   reservations: 'Reservations',
+  requests: 'Booking requests',
   offerings: 'Places & availability',
   photos: 'Photos & gallery',
   demand: 'Demand',
@@ -145,7 +147,7 @@ export function BusinessPage({ tab = 'overview' }: { tab?: Tab }) {
             />
             </>
           )}
-          {tab === 'reservations' && (
+          {tab === 'requests' && <BusinessBookingRequests />}\n          {tab === 'reservations' && (
             <AdminRecords<Reservation>
               collection="reservations"
               endpoint="/business/records/reservations"

@@ -1,14 +1,16 @@
+import { useState } from 'react';
+import { api } from '../../lib/api.ts';
+
 type BookingContact = {
+  id: string;
   name: string;
-  contactPhone?: string | null;
-  contactWhatsapp?: string | null;
-  contactEmail?: string | null;
-  websiteContactEmail?: string | null;
+  category: 'STAY' | 'DINING' | 'EXPERIENCE';
+  city: string;
+  state: string;
   websiteUrl?: string | null;
-  officialBookingUrl?: string | null;
   officialRoomsUrl?: string | null;
-  bookingActionLabel?: string | null;
 };
+type SavedRequest = { id: string; status: string; createdAt: string };
 
 function webUrl(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -21,52 +23,81 @@ function webUrl(value: string | null | undefined): string | null {
 }
 
 export function BusinessBookingActions({ business }: { business: BookingContact }) {
-  const digits = (business.contactPhone ?? '').replace(/[^\d+]/g, '');
-  const whatsappDigits = (business.contactWhatsapp ?? '').replace(/\D/g, '');
-  const whatsappIsValid = /^\+?[1-9]\d{7,14}$/.test((business.contactWhatsapp ?? '').replace(/[\s()-]/g, ''));
-  const bookingEmail = business.contactEmail?.trim();
-  const validBookingEmail = bookingEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bookingEmail) ? bookingEmail : null;
   const website = webUrl(business.websiteUrl);
-  const bookingPage = webUrl(business.officialBookingUrl);
   const roomsPage = webUrl(business.officialRoomsUrl);
-  const bookingIsWhatsApp = Boolean(bookingPage && new URL(bookingPage).hostname === 'wa.me');
-  const subject = encodeURIComponent('Booking enquiry — ' + business.name + ' via 7EVEN');
-  const body = encodeURIComponent(
-    'Hello, I found ' + business.name + ' on 7EVEN. Please confirm availability, current rates, and booking terms.\n\nMy preferred dates/details:\n'
-  );
-  const fallback = !digits && !whatsappIsValid && !validBookingEmail;
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [partySize, setPartySize] = useState(1);
+  const [details, setDetails] = useState('');
+  const [saved, setSaved] = useState<SavedRequest | null>(null);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setSaved(null);
+    setSubmitting(true);
+    try {
+      const result = await api<SavedRequest>('/booking-requests', {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: {
+          listingId: business.id,
+          businessName: business.name,
+          category: business.category,
+          city: business.city,
+          state: business.state,
+          preferredStartDate: startDate || null,
+          preferredEndDate: endDate || null,
+          partySize,
+          requestDetails: details,
+        },
+      });
+      setSaved(result);
+      setDetails('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'We could not save your request. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <nav className="business-booking-actions" aria-label={business.name + ' booking and contact options'}>
-      {whatsappIsValid && !bookingIsWhatsApp && (
-        <a
-          className="btn btn-primary"
-          href={'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent('Hello, I found ' + business.name + ' on 7EVEN. Please confirm availability, current rates, and booking terms.')}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          WhatsApp to book
-        </a>
+    <section className="business-booking-actions" aria-label={business.name + ' booking request through 7EVEN'}>
+      <h4>Request booking with 7EVEN</h4>
+      <p className="business-booking-note">
+        Your request is saved securely in 7EVEN. Our team will review it and coordinate confirmation with the business. This is not a confirmed reservation and does not start payment.
+      </p>
+      <form className="seven-booking-request-form" onSubmit={submit}>
+        <label>
+          Preferred date
+          <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+        </label>
+        {business.category === 'STAY' && (
+          <label>
+            Check-out date
+            <input type="date" min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+          </label>
+        )}
+        <label>
+          {business.category === 'STAY' ? 'Number of rooms / guests' : 'Number of guests'}
+          <input type="number" min="1" max="50" value={partySize} onChange={(event) => setPartySize(Number(event.target.value))} required />
+        </label>
+        <label>
+          What would you like to book?
+          <textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={2000} rows={3} placeholder="Room category, table, experience, preferred time, or special request" />
+        </label>
+        <button className="btn btn-primary" type="submit" disabled={submitting}>
+          {submitting ? 'Saving request…' : 'Submit booking request'}
+        </button>
+      </form>
+      {saved && (
+        <p role="status" className="business-booking-success">
+          Request saved. Reference: <strong>{saved.id}</strong>. Track updates in My Bookings.
+        </p>
       )}
-      {digits && (
-        <a className="btn btn-secondary" href={'tel:' + digits}>
-          Call to book
-        </a>
-      )}
-      {validBookingEmail && (
-        <a className="btn btn-secondary" href={'mailto:' + validBookingEmail + '?subject=' + subject + '&body=' + body}>
-          Email booking request
-        </a>
-      )}
-      {fallback && (
-        <a className="btn btn-primary" href={'mailto:7seven.com.ng@gmail.com?subject=' + subject + '&body=' + body}>
-          Request booking with 7EVEN
-        </a>
-      )}
-      {bookingPage && (
-        <a className="btn btn-primary" href={bookingPage} target="_blank" rel="noopener noreferrer">
-          {business.bookingActionLabel || (bookingIsWhatsApp ? 'Book via WhatsApp' : 'Book on official website')}
-        </a>
-      )}
+      {error && <p role="alert" className="business-booking-error">{error}</p>}
       {roomsPage && (
         <a className="btn btn-secondary" href={roomsPage} target="_blank" rel="noopener noreferrer">
           View rooms and rates
@@ -77,14 +108,6 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
           Official website
         </a>
       )}
-      {business.websiteContactEmail && (
-        <p className="business-booking-site-email">
-          Website contact: <a href={'mailto:' + business.websiteContactEmail}>{business.websiteContactEmail}</a>
-        </p>
-      )}
-      <p className="business-booking-note">
-        This sends an enquiry to the business or 7EVEN. The venue must confirm availability, final price, and booking terms before payment.
-      </p>
-    </nav>
+    </section>
   );
 }

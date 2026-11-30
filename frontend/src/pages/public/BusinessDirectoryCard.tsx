@@ -104,10 +104,11 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
           {profile.description ?? 'Original profile details are being restored from the submitted business record.'}
         </p>
         <BusinessBookingActions business={{
+          id: profile.id,
           name: profile.name,
-          contactPhone: profile.contactPhone,
-          contactWhatsapp: profile.contactWhatsapp,
-          contactEmail: profile.contactEmail,
+          category: profile.kind,
+          city: profile.city,
+          state: profile.state ?? 'Nigeria',
           websiteUrl: profile.websiteUrl,
         }} />
         {profile.kind === 'STAY' && profile.verificationStatus === 'REVIEW_REQUIRED' && (
@@ -116,7 +117,7 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
           </p>
         )}
         <p className="seven-directory-disclaimer">
-          Contact the business using the options above to request a reservation. A 7EVEN instant booking is available only when an eligible published offering and live inventory are available.
+          Request through 7EVEN using the button above. The business must confirm availability, final price, and terms before payment.
         </p>
       </div>
     </article>

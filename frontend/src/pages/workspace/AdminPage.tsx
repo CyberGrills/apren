@@ -23,6 +23,7 @@ import { useApi } from '../../hooks/useApi.ts';
 import { ApiError, api } from '../../lib/api.ts';
 import { CryptoRefundDialog } from './CryptoRefundDialog.tsx';
 import { AdminWorkspaceOverview } from './admin/AdminWorkspaceOverview.tsx';
+import { AdminBookingRequests } from './AdminBookingRequests.tsx';
 import { AdminRecords, AdminReservationsTable } from './AdminRecords.tsx';
 import {
   ActivityList,
@@ -31,7 +32,7 @@ import {
   type ReservationCommand,
 } from './shared.tsx';
 
-type Tab = 'overview' | 'businesses' | 'payments' | 'reservations' | 'policy' | 'audit';
+type Tab = 'overview' | 'businesses' | 'payments' | 'reservations' | 'requests' | 'policy' | 'audit';
 type Editor =
   | { kind: 'status'; business: Business; status: 'APPROVED' | 'REJECTED' | 'SUSPENDED' }
   | { kind: 'subaccount'; business: Business }
@@ -57,6 +58,7 @@ const titles: Record<Tab, string> = {
   businesses: 'Businesses',
   payments: 'Payments & settlement',
   reservations: 'Reservations',
+  requests: 'Booking requests',
   policy: 'Points policy',
   audit: 'Activity log',
 };
@@ -142,7 +144,7 @@ export function AdminPage({ tab = 'overview' }: { tab?: Tab }) {
       {loading && <Loading />}
       {error && <ErrorNotice message={error} retry={reload} />}
       {actionError && <ErrorNotice message={actionError} />}
-      {tab === 'businesses' && (
+      {tab === 'requests' && <AdminBookingRequests />}\n      {tab === 'businesses' && (
         <AdminRecords<Business>
           collection="businesses"
           searchLabel="Find a business"

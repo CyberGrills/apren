@@ -12,7 +12,6 @@ const categoryLabel = {
 export function DirectoryListingCard({ listing }: { listing: DirectoryListing }) {
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
   const [imageFailed, setImageFailed] = useState(false);
-  const roomBookingPhone = (listing.contactWhatsapp ?? '').replace(/\D/g, '');
   return (
     <article className="seven-directory-card">
       {listing.imageUrl && !imageFailed ? (
@@ -39,7 +38,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
       <div className="seven-directory-card-body">
         <div className="seven-directory-card-meta">
           <span>{categoryLabel[listing.kind]}</span>
-          <span>{listing.bookingMode === 'EXTERNAL' ? 'External booking available' : 'Directory listing'}</span>
+          <span>Request through 7EVEN</span>
         </div>
         <h3>{listing.name}</h3>
         <p className="seven-directory-location">
@@ -96,9 +95,10 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
               {listing.publishedRateNotes.map((note) => (
                 <li key={`${note.source}:${note.roomType}`}>
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
-                  <span className="seven-directory-rate-booking"><strong>{note.rate}</strong>{listing.bookingMode === 'EXTERNAL' && roomBookingPhone && (
-                    <a className="btn btn-secondary" href={'https://wa.me/' + roomBookingPhone + '?text=' + encodeURIComponent('Hello Merry Spill, I found you on 7EVEN and would like to book the ' + note.roomType + ' at the published price ' + note.rate + '. Please confirm availability for my dates, the final total, and payment instructions.')} target="_blank" rel="noopener noreferrer">Book this room</a>
-                  )}</span>
+                  <span className="seven-directory-rate-booking">
+                    <strong>{note.rate}</strong>
+                    <a className="btn btn-secondary" href={"#seven-booking-request-" + listing.id}>Request this room</a>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -121,18 +121,18 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             ))}
           </section>
         )}
+        <div id={"seven-booking-request-" + listing.id}>
         <BusinessBookingActions business={{
+          id: listing.id,
           name: listing.name,
-          contactPhone: listing.contactPhone,
-          contactWhatsapp: listing.contactWhatsapp,
-          contactEmail: listing.contactEmail,
-          websiteContactEmail: listing.websiteContactEmail,
+          category: listing.kind,
+          city: listing.city,
+          state: listing.state,
           websiteUrl: listing.websiteUrl,
-          officialBookingUrl: listing.officialBookingUrl,
           officialRoomsUrl: listing.officialRoomsUrl,
-          bookingActionLabel: listing.bookingActionLabel,
         }} />
-        <p className="seven-directory-disclaimer">{listing.bookingMode === 'EXTERNAL' ? 'External booking: your request opens the hotel’s official WhatsApp booking channel. The hotel confirms room availability, final price, payment instructions, and reservation status directly. This is not an instant 7EVEN inventory confirmation.' : 'Not bookable or payable through 7EVEN yet. Use the official or marketplace booking flow for date-specific rates and payment protections.'}</p>
+        </div>
+        <p className="seven-directory-disclaimer">Your request is stored in 7EVEN for follow-up. The business must confirm availability, final price, and terms before payment; submitting a request does not confirm a reservation.</p>
       </div>
     </article>
   );

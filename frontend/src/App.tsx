@@ -274,7 +274,7 @@ export function App() {
                   <Route index element={<BusinessPage />} />
                   <Route path="venues" element={<VenuesPage />} />
                   {(
-                    ['reservations', 'offerings', 'photos', 'demand', 'rewards', 'team', 'settings', 'notifications'] as const
+                    ['reservations', 'requests', 'offerings', 'photos', 'demand', 'rewards', 'team', 'settings', 'notifications'] as const
                   ).map((tab) => (
                     <Route path={tab} element={<BusinessPage tab={tab} />} key={tab} />
                   ))}
@@ -291,7 +291,7 @@ export function App() {
                   <Route path="inventory" element={<AdminInventoryPage />} />
                   <Route path="media" element={<AdminBusinessMedia />} />
                   <Route path="operations" element={<OperationsPage />} />
-                  {(['businesses', 'payments', 'reservations', 'policy', 'audit'] as const).map((tab) => (
+                  {(['businesses', 'payments', 'reservations', 'requests', 'policy', 'audit'] as const).map((tab) => (
                     <Route path={tab} element={<AdminPage tab={tab} />} key={tab} />
                   ))}
                 </Route>
