@@ -97,7 +97,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
                   <span className="seven-directory-rate-booking">
                     <strong>{note.rate}</strong>
-                    <a className="btn btn-secondary" href="#seven-booking-request">Request this room</a>
+                    <a className="btn btn-secondary" href={"#seven-booking-request-" + listing.id}>Request this room</a>
                   </span>
                 </li>
               ))}
@@ -121,21 +121,15 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             ))}
           </section>
         )}
-        <div id="seven-booking-request">
+        <div id={"seven-booking-request-" + listing.id}>
         <BusinessBookingActions business={{
           id: listing.id,
           name: listing.name,
           category: listing.kind,
           city: listing.city,
           state: listing.state,
-          contactPhone: listing.contactPhone,
-          contactWhatsapp: listing.contactWhatsapp,
-          contactEmail: listing.contactEmail,
-          websiteContactEmail: listing.websiteContactEmail,
           websiteUrl: listing.websiteUrl,
-          officialBookingUrl: listing.officialBookingUrl,
           officialRoomsUrl: listing.officialRoomsUrl,
-          bookingActionLabel: listing.bookingActionLabel,
         }} />
         </div>
         <p className="seven-directory-disclaimer">Your request is stored in 7EVEN for follow-up. The business must confirm availability, final price, and terms before payment; submitting a request does not confirm a reservation.</p>
