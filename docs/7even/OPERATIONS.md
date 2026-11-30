@@ -28,6 +28,16 @@ Copy `.env.example` to `.env` and supply environment-specific values privately. 
 | `SEED_PASSWORD` | Private development fixture password; seed generates a local password if absent. Seed is forbidden in production. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional recovery delivery configuration. Ports 465 or 587 require verified TLS; partially configured or insecure SMTP is rejected. |
 
+## OPay investor sandbox access
+
+Only an authenticated `ADMIN` can manage the allowlist. Each investor must first register or sign in with an existing active `CUSTOMER` account; grant access by that account's email. Multiple accounts are supported independently.
+
+- `GET /api/admin/payment-sandbox/testers` — list active and revoked grants.
+- `POST /api/admin/payment-sandbox/testers` — grant or reactivate access with JSON `{"email":"investor@example.com","reason":"Investor product demonstration"}`.
+- `POST /api/admin/payment-sandbox/testers/:id/revoke` — revoke a grant with JSON `{"reason":"Demo access ended"}`.
+
+The production demo flag alone never grants a customer access. Checkout checks the signed-in user against the allowlist on the server, and reopening an existing OPay cashier link checks access again.
+
 Nodemailer 10.1.2 and viem 2.57.7 are installed and pinned by the root lockfile. The earlier SMTP package-download blocker is resolved. Real SMTP acceptance, sender authentication and mailbox delivery remain untested; injected transport tests do not prove those external effects.
 
 ## Database and startup
