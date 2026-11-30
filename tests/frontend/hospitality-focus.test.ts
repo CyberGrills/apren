@@ -98,7 +98,7 @@ test('public directory renders canonical business profiles separately from booki
   assert.match(directoryRoute, /false AS bookable/);
   assert.match(directoryRoute, /REVIEW_REQUIRED/);
   assert.match(directoryPage, /listing\.kind !== 'STAY'/);
-  assert.match(businessCard, /Contact the business using the options above to request a reservation/);
+  assert.match(businessCard, /Request through 7EVEN using the button above/);
   assert.match(businessCard, /Property evidence requires review/);
 });
 
