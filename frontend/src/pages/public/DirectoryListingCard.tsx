@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { getDirectorySourceFreshness, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { OfflineSaveButton } from '../../components/OfflineSaveButton.tsx';
@@ -11,28 +12,64 @@ const categoryLabel = {
 
 export function DirectoryListingCard({ listing }: { listing: DirectoryListing }) {
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
-  const [imageFailed, setImageFailed] = useState(false);
+  const imageUrls = [...new Set([listing.imageUrl, ...(listing.galleryImageUrls ?? [])].filter(Boolean))];
+  const [activeImage, setActiveImage] = useState(0);
+  const [failedImages, setFailedImages] = useState<string[]>([]);
+  const availableImages = imageUrls.filter((url) => !failedImages.includes(url));
+  const selectedImageIndex = Math.min(activeImage, Math.max(0, availableImages.length - 1));
+  const selectedImage = availableImages[selectedImageIndex];
+  const rates = listing.publishedRateNotes ?? [];
+  const leadRate = rates[0];
+
   return (
     <article className="seven-directory-card">
-      {listing.imageUrl && !imageFailed ? (
-        <a
-          className="seven-directory-image-link"
-          href={listing.sourceUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          aria-label={`View ${listing.name} at its source website`}
-        >
-          <img
-            src={listing.imageUrl}
-            alt={`${listing.name} in ${listing.city}, ${listing.state}`}
-            loading="lazy"
-            decoding="async"
-            onError={() => setImageFailed(true)}
-          />
-        </a>
+      {selectedImage ? (
+        <div className="seven-directory-gallery">
+          <a
+            className="seven-directory-image-link"
+            href={listing.imageSourceUrl || listing.sourceUrl || selectedImage}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label={`View ${listing.name} property photo at its source`}
+          >
+            <img
+              src={selectedImage}
+              alt={`${listing.name} in ${listing.city}, ${listing.state}`}
+              loading="lazy"
+              decoding="async"
+              onError={() => {
+                setFailedImages((current) => [...current, selectedImage]);
+                setActiveImage(0);
+              }}
+            />
+          </a>
+          {availableImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="seven-directory-gallery-arrow is-previous"
+                aria-label={`Previous ${listing.name} photo`}
+                onClick={() => setActiveImage((current) => (current - 1 + availableImages.length) % availableImages.length)}
+              >
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="seven-directory-gallery-arrow is-next"
+                aria-label={`Next ${listing.name} photo`}
+                onClick={() => setActiveImage((current) => (current + 1) % availableImages.length)}
+              >
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+              <span className="seven-directory-gallery-count" aria-live="polite">
+                {selectedImageIndex + 1} / {availableImages.length}
+              </span>
+            </>
+          )}
+        </div>
       ) : (
-        <div className="seven-directory-image-link seven-business-directory-photo-placeholder" role="img" aria-label={`Original ${listing.name} photos are being added`}>
-          <span>{imageFailed ? 'Property image unavailable — contact the hotel for its latest gallery' : 'Property photos being added'}</span>
+        <div className="seven-directory-image-link seven-business-directory-photo-placeholder" role="img" aria-label={`Original ${listing.name} photos are not available in the 7EVEN gallery yet`}>
+          <span>Official property photos will appear here when supplied</span>
         </div>
       )}
       <div className="seven-directory-card-body">
@@ -41,10 +78,15 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           <span>Request through 7EVEN</span>
         </div>
         <h3>{listing.name}</h3>
-        <p className="seven-directory-location">
-          {listing.city}, {listing.state}
-        </p>
+        <p className="seven-directory-location">{listing.city}, {listing.state}</p>
         {listing.area && <p className="seven-directory-area">{listing.area}</p>}
+        {leadRate && (
+          <div className="seven-directory-price-summary">
+            <span>Published room rate</span>
+            <strong>{leadRate.rate}</strong>
+            <small>{rates.length > 1 ? `${rates.length} room types listed · confirm the final quote with the hotel` : 'Partner-provided reference · confirm the final quote with the hotel'}</small>
+          </div>
+        )}
         <p className="seven-directory-description">{listing.description}</p>
         <p className={"seven-directory-source-freshness" + (sourceFreshness.stale ? " is-stale" : "")}>
           <strong>{sourceFreshness.stale ? "Source verification overdue. " : "Source verification. "}</strong>
@@ -54,22 +96,12 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
         </p>
         <OfflineSaveButton listing={listing} />
         {/^https?:\/\//i.test(listing.sourceUrl) && (
-          <a
-            className="seven-directory-source-link"
-            href={listing.sourceUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
+          <a className="seven-directory-source-link" href={listing.sourceUrl} target="_blank" rel="noreferrer noopener">
             View source listing <span aria-hidden="true">↗</span>
           </a>
         )}
         {listing.imageSourceUrl && (
-          <a
-            className="seven-directory-photo-credit"
-            href={listing.imageSourceUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
+          <a className="seven-directory-photo-credit" href={listing.imageSourceUrl} target="_blank" rel="noreferrer noopener}>
             Photo: {listing.imageSourceName}
           </a>
         )}
@@ -85,19 +117,19 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             {listing.vision && <p><strong>Our vision</strong>{listing.vision}</p>}
           </section>
         )}
-        {listing.publishedRateNotes && (
-          <section className="seven-directory-rate-notes" aria-label="Published third-party rate references">
-            <p className="public-eyebrow">Published rate references · not live quotes</p>
+        {rates.length > 0 && (
+          <section className="seven-directory-rate-notes" aria-label="Published room rate references">
+            <p className="public-eyebrow">Published room rates · not live quotes</p>
             <p className="seven-directory-rate-warning">
-              These are published reference prices, not live quotes or date-specific availability. Confirm the final total and cancellation terms with the property before paying.
+              These are published or partner-provided reference prices, not date-specific quotes or live availability. The hotel must confirm the final total, room availability, and terms before payment.
             </p>
             <ul>
-              {listing.publishedRateNotes.map((note) => (
+              {rates.map((note) => (
                 <li key={`${note.source}:${note.roomType}`}>
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
                   <span className="seven-directory-rate-booking">
                     <strong>{note.rate}</strong>
-                    <a className="btn btn-secondary" href={"#seven-booking-request-" + listing.id}>Request this room</a>
+                    <a className="btn btn-secondary" href={`#seven-booking-request-${listing.id}`}>Request this room</a>
                   </span>
                 </li>
               ))}
@@ -113,24 +145,16 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             ))}
           </nav>
         )}
-
-        {listing.galleryImageUrls && listing.galleryImageUrls.length > 1 && (
-          <section className="seven-business-photo-thumbnails" aria-label={`${listing.name} additional property photos`}>
-            {listing.galleryImageUrls.slice(1, 4).map((url, index) => (
-              <img key={url} src={url} alt={`${listing.name} property view ${index + 2}`} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
-            ))}
-          </section>
-        )}
-        <div id={"seven-booking-request-" + listing.id}>
-        <BusinessBookingActions business={{
-          id: listing.id,
-          name: listing.name,
-          category: listing.kind,
-          city: listing.city,
-          state: listing.state,
-          websiteUrl: listing.websiteUrl,
-          officialRoomsUrl: listing.officialRoomsUrl,
-        }} />
+        <div id={`seven-booking-request-${listing.id}`}>
+          <BusinessBookingActions business={{
+            id: listing.id,
+            name: listing.name,
+            category: listing.kind,
+            city: listing.city,
+            state: listing.state,
+            websiteUrl: listing.websiteUrl,
+            officialRoomsUrl: listing.officialRoomsUrl,
+          }} />
         </div>
         <p className="seven-directory-disclaimer">Your request is stored in 7EVEN for follow-up. The business must confirm availability, final price, and terms before payment; submitting a request does not confirm a reservation.</p>
       </div>
