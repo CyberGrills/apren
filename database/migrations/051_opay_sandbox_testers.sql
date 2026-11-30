@@ -15,6 +15,13 @@ CREATE TABLE seven.opay_sandbox_testers (
 ALTER TABLE seven.opay_sandbox_testers OWNER TO seven_owner;
 GRANT SELECT, INSERT, UPDATE ON seven.opay_sandbox_testers TO seven_app;
 GRANT SELECT ON seven.opay_sandbox_testers TO seven_readonly;
+ALTER TABLE seven.opay_sandbox_testers ENABLE ROW LEVEL SECURITY;
+CREATE POLICY seven_app_server_access
+  ON seven.opay_sandbox_testers FOR ALL TO seven_app
+  USING (true) WITH CHECK (true);
+CREATE POLICY seven_readonly_select_access
+  ON seven.opay_sandbox_testers FOR SELECT TO seven_readonly
+  USING (false);
 CREATE UNIQUE INDEX opay_sandbox_testers_one_active_user
   ON seven.opay_sandbox_testers(user_id)
   WHERE revoked_at IS NULL;
