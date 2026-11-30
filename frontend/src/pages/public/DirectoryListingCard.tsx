@@ -74,6 +74,18 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             Photo: {listing.imageSourceName}
           </a>
         )}
+        {listing.facilityHighlights && (
+          <section className="seven-directory-facilities" aria-label={`${listing.name} facilities`}>
+            <h4>Facilities and experiences</h4>
+            <ul>{listing.facilityHighlights.map((facility) => <li key={facility}>{facility}</li>)}</ul>
+          </section>
+        )}
+        {(listing.mission || listing.vision) && (
+          <section className="seven-directory-purpose" aria-label={`${listing.name} mission and vision`}>
+            {listing.mission && <p><strong>Our mission</strong>{listing.mission}</p>}
+            {listing.vision && <p><strong>Our vision</strong>{listing.vision}</p>}
+          </section>
+        )}
         {listing.publishedRateNotes && (
           <section className="seven-directory-rate-notes" aria-label="Published third-party rate references">
             <p className="public-eyebrow">Published rate references · not live quotes</p>
