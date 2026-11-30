@@ -54,14 +54,16 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             : "Confirm current details directly with the venue."}
         </p>
         <OfflineSaveButton listing={listing} />
-        <a
-          className="seven-directory-source-link"
-          href={listing.sourceUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          View source listing <span aria-hidden="true">↗</span>
-        </a>
+        {/^https?:\/\//i.test(listing.sourceUrl) && (
+          <a
+            className="seven-directory-source-link"
+            href={listing.sourceUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            View source listing <span aria-hidden="true">↗</span>
+          </a>
+        )}
         {listing.imageSourceUrl && (
           <a
             className="seven-directory-photo-credit"
@@ -97,16 +99,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             ))}
           </nav>
         )}
-        {listing.contactPhone && (
-          <p className="seven-directory-contact">
-            Call Kiniz: <a href={`tel:${listing.contactPhone.replace(/[^+\d]/g, '')}`}>{listing.contactPhone}</a>
-          </p>
-        )}
-        {listing.contactEmail && (
-          <p className="seven-directory-contact">
-            Email: <a href={`mailto:${listing.contactEmail}`}>{listing.contactEmail}</a>
-          </p>
-        )}
+
         <BusinessBookingActions business={{
           name: listing.name,
           contactPhone: listing.contactPhone,
