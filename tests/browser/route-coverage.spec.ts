@@ -106,7 +106,7 @@ test('workspace route families enforce their role boundaries', async ({ page }) 
     await installApiMocks(page, item.role);
     await page.goto(item.path);
     await expect(page.locator('#main-content').first()).toBeVisible();
-    await expect(page.locator('body')).not.toContainText('Something interrupted this page');
+    await expect(page.locator('body'), `Workspace ${item.path} must render without an application crash`).not.toContainText('Something interrupted this page');
     if (item.role !== 'CUSTOMER') await expect(page.getByRole('alertdialog')).toContainText('Workspace data is unavailable in this isolated browser test.');
   }
 });

@@ -12,7 +12,7 @@ import { digestToken, hashPassword } from '../../backend/platform/src/auth.ts';
 import { safeSocialReturnPath, verifySocialIdentityToken } from '../../backend/platform/src/socialAuth.ts';
 import type { SocialIdentity, SocialProvider, SocialProviderId } from '../../backend/platform/src/socialAuth.ts';
 
-const origin = 'http://localhost:5177';
+const origin = 'https://seven.test';
 const password = 'Social-fixture-passphrase-42!';
 
 test('social return paths stay within the application', () => {
@@ -106,27 +106,27 @@ test('social sign-in preserves browser binding, identities, linking and session 
       assert.match(flow.response.headers.get('set-cookie')!, /SameSite=Lax/i, 'Google GET callback must use Lax so Safari sends the browser-binding cookie');
       const record = await one(pool, 'SELECT * FROM seven.social_auth_challenges WHERE state_hash=$1', [digestToken(flow.state)]);
       assert.notEqual(record?.state_hash, flow.state); assert.equal(record?.return_path, '/app'); assert.ok(new Date(record?.expires_at).getTime() <= Date.now() + 600001);
-      assert.equal((await callback(flow, person.code, 'google', '')).headers.get('location'), '/login?authError=failed');
+      assert.equal((await callback(flow, person.code, 'google', '')).headers.get('location'), '/login?authError=state_invalid');
       assert.equal((await one(pool, 'SELECT used_at FROM seven.social_auth_challenges WHERE state_hash=$1', [digestToken(flow.state)]))?.used_at, null);
       const success = await callback(flow, person.code); assert.equal(success.headers.get('location'), '/app'); assert.ok(success.headers.getSetCookie().some(value => value.startsWith('seven_session=') && !value.startsWith('seven_session=;')));
       const userId = await trackCreated(person.subject); assert.ok(userId);
       const user = await one(pool, 'SELECT u.password_hash,r.role_code FROM seven.users u JOIN seven.roles r USING(role_id) WHERE user_id=$1', [userId]);
       assert.equal(user?.password_hash, 'external'); assert.equal(user?.role_code, 'CUSTOMER');
-      assert.equal((await callback(flow, person.code)).headers.get('location'), '/login?authError=failed');
+      assert.equal((await callback(flow, person.code)).headers.get('location'), '/login?authError=state_invalid');
     });
     await t.test('ten concurrent callbacks produce one identity and one session', async () => {
       const flow = await start(); const person = identity();
       const results = await Promise.all(Array.from({ length: 10 }, () => callback(flow, person.code)));
       assert.equal(results.filter(result => result.headers.get('location') === '/app').length, 1);
-      assert.equal(results.filter(result => result.headers.get('location') === '/login?authError=failed').length, 9);
+      assert.equal(results.filter(result => result.headers.get('location') === '/login?authError=state_invalid').length, 9);
       const userId = await trackCreated(person.subject); assert.ok(userId);
       assert.equal((await rows(pool, 'SELECT session_id FROM seven.sessions WHERE user_id=$1', [userId])).length, 1);
     });
     await t.test('expired state, a different provider and provider failure cannot create a session', async () => {
       const expired = await start(); const person = identity();
       await pool.query("UPDATE seven.social_auth_challenges SET expires_at=now()-interval '1 second' WHERE state_hash=$1", [digestToken(expired.state)]);
-      assert.equal((await callback(expired, person.code)).headers.get('location'), '/login?authError=failed');
-      const wrongProvider = await start(); assert.equal((await callback(wrongProvider, person.code, 'apple')).headers.get('location'), '/login?authError=failed');
+      assert.equal((await callback(expired, person.code)).headers.get('location'), '/login?authError=state_invalid');
+      const wrongProvider = await start(); assert.equal((await callback(wrongProvider, person.code, 'apple')).headers.get('location'), '/login?authError=state_invalid');
       const broken = await start(); const failure = await callback(broken, 'bad-code'); assert.equal(failure.headers.get('location'), '/login?authError=failed&returnTo=%2Fapp');
       assert.equal(await trackCreated(person.subject), undefined);
       assert.equal(failure.headers.getSetCookie().some(value => value.startsWith('seven_session=')), false);
@@ -191,7 +191,7 @@ test('social sign-in preserves browser binding, identities, linking and session 
       assert.equal(location.searchParams.get('authError'), 'cancelled'); assert.equal(location.searchParams.get('returnTo'), returnTo);
       assert.equal(result.headers.getSetCookie().some(value => value.startsWith('seven_session=')), false);
       const forged = await fetch(`${base}/api/auth/social/google/callback?${query}`, { headers: { Cookie: flow.cookie }, redirect: 'manual' });
-      assert.equal(forged.headers.get('location'), '/login?authError=failed', 'A replay cannot supply or recover a redirect destination.');
+      assert.equal(forged.headers.get('location'), '/login?authError=state_invalid', 'A replay cannot supply or recover a redirect destination.');
     });
     await t.test('the durable social start limit blocks further attempts without creating another flow', async () => {
       await pool.query('UPDATE seven.account_rate_limits SET request_count=60 WHERE scope_hash=$1', [rateScopes[0]]);
