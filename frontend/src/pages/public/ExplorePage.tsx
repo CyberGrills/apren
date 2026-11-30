@@ -21,7 +21,7 @@ import { addCalendarDays } from '../../lib/datePicker.ts';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
 import { BusinessDirectoryCard, type BusinessDirectoryProfile } from './BusinessDirectoryCard.tsx';
 import { DirectoryListingCard } from './DirectoryListingCard.tsx';
-import type { DirectoryListing } from '../../lib/nigeriaDirectory.ts';
+import { sevenPartnerDirectoryListings, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { IbomFestivalEvents } from './IbomFestivalEvents.tsx';
 
 export function ExplorePage() {
@@ -84,10 +84,12 @@ export function ExplorePage() {
   const directoryListings = useMemo(() => {
     const state = params.get('state')?.trim().toLocaleLowerCase('en-NG') ?? '';
     const city = params.get('city')?.trim().toLocaleLowerCase('en-NG') ?? '';
-    // Hotel source leads remain excluded from Explore. Stay discovery is limited to
-    // canonical business profiles and separately published 7even offerings.
-    if (kind === 'STAY') return [];
-    return (directoryData?.listings ?? []).filter((listing) => {
+    // Stay discovery only includes the two partner profiles with supplied details.
+    // Other source-directory records remain in their existing dining/experience flows.
+    const candidates = kind === 'STAY'
+      ? sevenPartnerDirectoryListings
+      : (directoryData?.listings ?? []);
+    return candidates.filter((listing) => {
       if (listing.kind !== kind) return false;
       if (state && listing.state.toLocaleLowerCase('en-NG') !== state) return false;
       if (city && !listing.city.toLocaleLowerCase('en-NG').includes(city)) return false;

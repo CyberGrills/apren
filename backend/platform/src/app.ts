@@ -605,6 +605,10 @@ export function createApp(options: AppOptions = {}) {
                 NULLIF(address_line, '') AS address,
                 NULL::text AS description,
                 NULL::text AS "imageUrl",
+                NULLIF(details->>'phone', '') AS "contactPhone",
+                NULLIF(COALESCE(details->>'whatsapp', details->>'whatsappPhone'), '') AS "contactWhatsapp",
+                NULLIF(COALESCE(details->>'bookingEmail', details->>'email'), '') AS "contactEmail",
+                NULLIF(details->>'website', '') AS "websiteUrl",
                 CASE WHEN upper(details->>'sector')='STAY'
                   THEN 'REVIEW_REQUIRED' ELSE 'NOT_APPLICABLE' END AS "verificationStatus",
                 'APPROVED'::text AS "businessStatus",

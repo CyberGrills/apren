@@ -98,8 +98,36 @@ test('public directory renders canonical business profiles separately from booki
   assert.match(directoryRoute, /false AS bookable/);
   assert.match(directoryRoute, /REVIEW_REQUIRED/);
   assert.match(directoryPage, /listing\.kind !== 'STAY'/);
-  assert.match(businessCard, /No published offering is attached to this business yet\. Booking is disabled\./);
+  assert.match(businessCard, /Contact the business using the options above to request a reservation/);
   assert.match(businessCard, /Property evidence requires review/);
+});
+
+test('business directory cards expose working contact-to-book actions without implying instant 7EVEN inventory', () => {
+  const actions = source('../../frontend/src/pages/public/BusinessBookingActions.tsx');
+  const directory = source('../../frontend/src/lib/nigeriaDirectory.ts');
+  const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
+  const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
+  assert.match(actions, /https:\/\/wa\.me\//);
+  assert.match(actions, /mailto:7seven\.com\.ng@gmail\.com/);
+  assert.match(businessCard, /BusinessBookingActions/);
+  assert.match(listingCard, /BusinessBookingActions/);
+  assert.match(directory, /Merry Spill Hotel and Apartment/);
+  assert.match(directory, /merryspillhotelandapartment@gmail\.com/);
+  assert.match(directory, /\+234 913 080 5610/);
+  assert.match(directory, /Classic Standard Room/);
+  assert.match(directory, /Presidential Apartment/);
+  assert.match(directory, /First Star Hotel/);
+});
+
+test('published offering cards have explicit booking CTAs and the loader stacks three 7 marks', () => {
+  const ui = source('../../frontend/src/components/ui.tsx');
+  const loaderStyles = source('../../frontend/src/styles/brand-intro.css');
+  assert.match(ui, /offering-booking-cta/);
+  assert.match(ui, /seven-loading-stack/);
+  assert.match(ui, /seven-loading-draw[\s\S]*?aria-hidden="true"/);
+  assert.match(ui, /<Brand compact \/>[\s\S]*?<Brand compact \/>[\s\S]*?<Brand compact \/>/);
+  assert.match(loaderStyles, /@keyframes seven-stack-pop/);
+  assert.match(loaderStyles, /var\(--season-accent\)/);
 });
 
 test('customer wallet, benefits and exchange routes expose existing reward operations', () => {
@@ -329,7 +357,8 @@ test('migration ledger RLS remains restricted to the two existing server roles',
 test('Explore surfaces approved directory profiles and source-backed dining and experience listings without enabling bookings', () => {
   assert.match(explore, /\/directory\?kind=/);
   assert.match(explore, /offering\.businessId === profile\.id/);
-  assert.match(explore, /if \(kind === 'STAY'\) return \[\]/);
+  assert.match(explore, /sevenPartnerDirectoryListings/);
+  assert.match(explore, /const candidates = kind === 'STAY'/);
   assert.match(explore, /listing\.kind !== kind/);
   assert.match(explore, /BusinessDirectoryCard key=\{profile\.id\}/);
   assert.match(explore, /DirectoryListingCard key=\{listing\.id\}/);
@@ -338,7 +367,7 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(businessCard, /Directory only/);
   assert.match(businessCard, /Property evidence requires review/);
-  assert.match(businessCard, /Booking is disabled/);
+  assert.match(businessCard, /eligible published offering and live inventory are available/);
   assert.match(listingCard, /Not bookable or payable through 7even yet/);
 });
 

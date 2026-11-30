@@ -33,9 +33,15 @@ export interface DirectoryListing {
   bookable: false;
   officialBookingUrl?: string;
   contactPhone?: string;
+  contactWhatsapp?: string;
   contactEmail?: string;
+  websiteContactEmail?: string;
+  websiteUrl?: string;
   externalListings?: { label: string; url: string }[];
-  publishedRateNotes?: { roomType: string; rate: string; source: string; url: string }[];
+  publishedRateNotes?: { roomType: string; rate: string; source: string; url: string; description?: string }[];
+  facilityHighlights?: string[];
+  mission?: string;
+  vision?: string;
 }
 
 const directorySourceMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
@@ -684,6 +690,70 @@ export const sourcedDirectoryListings: DirectoryListing[] = [
     sourceUrl: 'https://services.gov.ng/visit-nigeria',
     status: 'DIRECTORY_ONLY',
     bookable: false,
+  },
+];
+
+export const sevenPartnerDirectoryListings: DirectoryListing[] = [
+  {
+    id: 'partner-merry-spill-hotel',
+    kind: 'STAY',
+    name: 'Merry Spill Hotel and Apartment',
+    state: 'Akwa Ibom',
+    city: 'Uyo',
+    area: 'Osong Ama Estate Road',
+    address: '33 Samuel Effanga Crescent, Osong Ama Estate Road, Uyo 520102, Akwa Ibom State, Nigeria',
+    description: 'Merry Spill Hotel & Apartment combines contemporary design, modern comfort, quality service, and a welcoming atmosphere for business trips, leisure stays, romantic getaways, and special occasions. Guests can enquire about accommodation, dining, entertainment, and event spaces. The hotel presents its promise as exceptional comfort, genuine hospitality, and memorable experiences.',
+    facilityHighlights: ['Hotel rooms and apartments', 'Dining and restaurant', 'Lounge', 'Rooftop space', 'Swimming pool', 'Events and conferences'],
+    mission: 'To provide every guest with a seamless and memorable stay through comfortable accommodation, quality dining, modern facilities, and exceptional hospitality, while creating an environment where every guest feels valued, relaxed, and at home.',
+    vision: 'To be a leading hospitality destination in Akwa Ibom, renowned for exceptional comfort, refined experiences, and warm, memorable service.',
+    imageUrl: '',
+    imageSourceName: 'Merry Spill property gallery',
+    imageSourceUrl: '',
+    sourceName: 'Merry Spill official website',
+    sourceUrl: 'https://merryspillhotel.com/',
+    sourceCheckedAt: '2026-11-30T00:00:00.000Z',
+    status: 'DIRECTORY_ONLY',
+    bookable: false,
+    contactPhone: '+234 913 080 5610',
+    contactWhatsapp: '+234 913 080 5610',
+    contactEmail: 'merryspillhotelandapartment@gmail.com',
+    websiteContactEmail: 'info@merryspillhotel.com',
+    websiteUrl: 'https://merryspillhotel.com/',
+    officialBookingUrl: 'https://merryspillhotel.com/rooms__apartments/',
+    externalListings: [
+      { label: 'About the hotel', url: 'https://merryspillhotel.com/about/' },
+      { label: 'Facilities and experiences', url: 'https://merryspillhotel.com/facilities/' },
+      { label: 'Contact and directions', url: 'https://merryspillhotel.com/contact/' },
+    ],
+    publishedRateNotes: [
+      { roomType: 'Classic Standard Room', rate: '₦50,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Stylish comfort, generous space, modern amenities, and a relaxing atmosphere for a restful stay.' },
+      { roomType: 'Deluxe Signature Room', rate: '₦55,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Spacious living, elegant interiors, premium amenities, and comfort for a memorable stay.' },
+      { roomType: 'Premium Deluxe Room', rate: '₦70,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'A beautifully appointed room with modern conveniences, stylish surroundings, and everyday comfort.' },
+      { roomType: 'Executive Deluxe Room', rate: '₦100,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Refined comfort, tasteful interiors, essential amenities, and a peaceful setting for business or leisure.' },
+      { roomType: 'Luxury Studio Apartment', rate: '₦150,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Stylish comfort, generous space, modern amenities, and a relaxing atmosphere for extended stays or private getaways.' },
+      { roomType: 'Presidential Apartment', rate: '₦200,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Spacious living, elegant interiors, premium amenities, and exceptional comfort for an elevated stay.' },
+    ],
+  },
+  {
+    id: 'partner-first-star-hotel',
+    kind: 'STAY',
+    name: 'First Star Hotel',
+    state: 'Akwa Ibom',
+    city: 'Uyo',
+    area: 'Uyo',
+    address: '',
+    description: 'Partner-provided hotel profile. A swimming pool is listed among its amenities. The supplied room-rate range is ₦50,000–₦150,000 per night; room-by-room Standard, Deluxe, and Suite/Premium prices still need to be confirmed by the property. Dining setup photographs have been supplied for this property and are awaiting secure gallery upload.',
+    imageUrl: '',
+    imageSourceName: 'First Star partner-supplied photos',
+    imageSourceUrl: '',
+    sourceName: '7EVEN partner-provided details',
+    sourceUrl: '',
+    sourceCheckedAt: '2026-11-29T00:00:00.000Z',
+    status: 'DIRECTORY_ONLY',
+    bookable: false,
+    publishedRateNotes: [
+      { roomType: 'Partner-provided nightly range', rate: '₦50,000–₦150,000', source: '7EVEN partner-provided details', url: 'https://apren.vercel.app/' },
+    ],
   },
 ];
 
