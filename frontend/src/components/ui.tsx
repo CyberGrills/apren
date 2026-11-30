@@ -14,7 +14,6 @@ import {
   type RefObject,
 } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BrandIntro } from './BrandIntro.tsx';
 export function PageHeader({
   eyebrow,
   title,
@@ -64,11 +63,42 @@ export function EmptyState({
 export function ErrorNotice({ message, retry }: { message: string; retry?: () => void }) {
   return <ErrorPopup message={message} retry={retry} />;
 }
-export function Loading({ inline = false, label = 'Preparing your 7even experience' }: { inline?: boolean; label?: string }) {
+export function Loading({ inline = false, fullscreen = false, label = 'Loading 7even' }: { inline?: boolean; fullscreen?: boolean; label?: string }) {
   return (
-    <div className={inline ? 'seven-loading seven-loading-inline' : 'seven-loading'} role="status" aria-label={label} aria-live="polite">
-      <BrandIntro persistent inline={inline} />
+    <div
+      className={fullscreen ? 'seven-loading seven-loading-screen' : `seven-loading seven-loading-inline${inline ? ' seven-loading-compact' : ''}`}
+      role="status"
+      aria-label={label}
+      aria-live="polite"
+    >
+      <span className="seven-loading-spinner" aria-hidden="true" />
       <span className="sr-only">{label}…</span>
+    </div>
+  );
+}
+export function Skeleton({ className = '', width, height }: { className?: string; width?: string; height?: string }) {
+  return (
+    <span
+      className={`seven-skeleton ${className}`.trim()}
+      style={{ width, height }}
+      aria-hidden="true"
+    />
+  );
+}
+export function ListingSkeletons({ count = 3 }: { count?: number }) {
+  return (
+    <div className="explore-grid seven-loading-cards" role="status" aria-label="Loading listings" aria-live="polite" aria-busy="true">
+      {Array.from({ length: count }, (_, index) => (
+        <article className="seven-skeleton-card" key={index}>
+          <Skeleton className="seven-skeleton-image" />
+          <div className="seven-skeleton-copy">
+            <Skeleton width="38%" height="0.65rem" />
+            <Skeleton width="76%" height="1.1rem" />
+            <Skeleton width="52%" height="0.7rem" />
+            <Skeleton width="30%" height="0.85rem" />
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

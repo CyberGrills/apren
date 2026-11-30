@@ -52,7 +52,7 @@ function Protected({ roles }: { roles?: Role[] }) {
   if (loading)
     return (
       <main className="permission-screen" id="main-content">
-        <Loading />
+        <Loading fullscreen />
       </main>
     );
   if (error)
@@ -221,7 +221,7 @@ export function App() {
             <ScrollPosition />
             <OfflineStatusBar />
             <div className="apren-watermark" aria-hidden="true" />
-            <Suspense fallback={<main className="permission-screen" id="main-content"><Loading /></main>}>
+            <Suspense fallback={<main className="permission-screen" id="main-content"><Loading fullscreen /></main>}>
               <Routes>
               <Route path="/" element={<HomePage />} />
               {import.meta.env.PROD ? (
