@@ -6,7 +6,7 @@ import {
   AuthenticationOptions,
   socialErrorMessage,
 } from '../../components/AuthenticationOptions.tsx';
-import { ErrorNotice, Field, useFeedback } from '../../components/ui.tsx';
+import { ErrorNotice, Field } from '../../components/ui.tsx';
 import { useSession } from '../../context/SessionContext.tsx';
 import { safeWorkspaceReturnTo } from '../../lib/workspaceNavigation.ts';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
@@ -37,7 +37,6 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
   const language = useSevenLanguage();
   const pcm = !workspace && language === 'pcm';
   const { login, register, session, loading: sessionLoading } = useSession();
-  const { showError } = useFeedback();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -89,7 +88,7 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
       );
       return;
     }
-    showError(socialErrorMessage(authError));
+    setError(socialErrorMessage(authError));
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -98,7 +97,7 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
       },
       { replace: true },
     );
-  }, [params, setParams, showError, session?.user]);
+  }, [params, setParams, session?.user]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
