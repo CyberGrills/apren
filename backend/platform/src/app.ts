@@ -44,6 +44,7 @@ import { mountAdminRecords } from './adminRecords.ts';
 import { businessMediaGallery, mountBusinessMedia } from './businessMedia.ts';
 import { mountStayInventory } from './stayInventory.ts';
 import { mountStayBooking } from './stayBooking.ts';
+import { mountBookingRequests } from './bookingRequests.ts';
 import { mountCustomerProfileMedia } from './customerProfileMedia.ts';
 import { mountCreatorArtworks } from './creatorArtworks.ts';
 import { mountCreatorArtworkRights } from './creatorArtworkRights.ts';
@@ -2563,6 +2564,7 @@ export function createApp(options: AppOptions = {}) {
   mountBusinessMedia(app, { pool, actor: actorFor });
   mountStayInventory(app, { pool, actor: actorFor, mutate });
   mountStayBooking(app, { pool, mutate }, environment === 'production');
+  mountBookingRequests(app, { pool, actor: actorFor, mutate });
   app.use(async (req, res, next) => {
     if (!isCustomerProfileMediaRoute(req.path)) return next();
     try {
