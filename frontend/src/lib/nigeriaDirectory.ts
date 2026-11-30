@@ -699,7 +699,7 @@ export const sevenPartnerDirectoryListings: DirectoryListing[] = [
     city: 'Uyo',
     area: 'Osong Ama Estate Road',
     address: '33 Samuel Effanga Crescent, Osong Ama Estate Road, Uyo 520102, Akwa Ibom State, Nigeria',
-    description: 'A contemporary hotel and apartment stay for business visits, leisure breaks, and special occasions. The property website describes accommodation, dining and restaurant services, events and conferences, a lounge, rooftop space, and a swimming pool. Its published mission focuses on comfortable stays, quality dining, modern facilities, and warm hospitality.',
+    description: 'A contemporary hotel and apartment stay for business visits, leisure breaks, romantic getaways, and special occasions. Facilities and experiences listed on the property website include accommodation, dining and restaurant services, a lounge, rooftop space, a swimming pool, and events and conferences. The website states a mission to provide seamless, memorable stays through comfortable accommodation, quality dining, modern facilities, and exceptional hospitality; its vision is to become a leading hospitality destination in Akwa Ibom.',
     imageUrl: '',
     imageSourceName: 'Merry Spill property gallery',
     imageSourceUrl: '',
