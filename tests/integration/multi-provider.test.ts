@@ -303,7 +303,7 @@ test('multi-provider PostgreSQL API, upgrade and financial invariants', {
         verify: async (reference: string) => ({
           id: 'opay-fixture-transaction',
           reference,
-          status: 'pending',
+          status: 'successful',
           currency: 'NGN',
           amountMinor: 100000,
           feeMinor: 0,
@@ -333,6 +333,16 @@ test('multi-provider PostgreSQL API, upgrade and financial invariants', {
         );
         assert.equal(attempt?.provider_details.sandboxTest, true);
         assert.equal(attempt?.provider_details.sandboxScope, 'production-demo-allowlist');
+        const verified = await guest.request<C.Payment>('/payments/verify', 'POST', {
+          reference: checkout.data.reference,
+        });
+        assert.equal(verified.status, 200, JSON.stringify(verified));
+        assert.equal(verified.data.status, 'PAID');
+        const testReceiptJournal = await one(
+          pool,
+          "SELECT money_journal_id FROM seven.money_journals WHERE source_reference='receipt:opay:opay-fixture-transaction'",
+        );
+        assert.equal(testReceiptJournal, undefined, 'Sandbox success must not post real-money journal entries.');
       } finally {
         delete providers.adapters.opay;
         if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;

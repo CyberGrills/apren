@@ -362,6 +362,7 @@ export async function applyReceipt(
   if (!p) return fail(404, 'PAYMENT_NOT_FOUND', 'The payment reference is not recognized.');
   if (Number(p.payment_provider_id) !== providerIds[providerId])
     return fail(409, 'WRONG_PROVIDER', 'The receipt belongs to another provider.');
+  const sandboxTest = p.provider_details?.sandboxTest === true;
   if (
     providerId === 'crypto' &&
     (await one(
@@ -443,7 +444,7 @@ export async function applyReceipt(
         p.routing_policy_version,
       ],
     );
-    if (receipt.currency === 'NGN') {
+    if (receipt.currency === 'NGN' && !sandboxTest) {
       await moneyJournal(
         db,
         `receipt:${providerId}:${receipt.id}`,
@@ -480,7 +481,7 @@ export async function applyReceipt(
       }),
     ],
   );
-  if (receipt.currency === 'NGN') {
+  if (receipt.currency === 'NGN' && !sandboxTest) {
     const amount = BigInt(receipt.amountMinor);
     const commission = matched ? BigInt(p.commission_minor) : 0n;
     const postings =
@@ -532,7 +533,7 @@ export async function applyReceipt(
   );
   // Attribute only provider-verified, amount-matched, in-time hotel confirmations.
   // Browser telemetry cannot create this outcome event.
-  if (valid && matched) {
+  if (valid && matched && !sandboxTest) {
     const recovery = await one<{
       session_id: string | null;
       offering_id: string;
@@ -561,7 +562,7 @@ export async function applyReceipt(
     db,
     actor,
     r.businessId,
-    valid ? 'payment.verified' : 'payment.review_required',
+    valid ? (sandboxTest ? 'payment.sandbox_verified' : 'payment.verified') : 'payment.review_required',
     p.payment_attempt_id,
   );
   await notify(
@@ -569,9 +570,11 @@ export async function applyReceipt(
     r.customerId,
     valid ? 'Payment confirmed' : 'Your payment needs review',
     valid
-      ? providerId === 'crypto'
-        ? 'Your reservation is confirmed. USDC was delivered to the business wallet.'
-        : 'Your reservation is confirmed. Bank settlement is tracked separately.'
+      ? sandboxTest
+        ? 'Your OPay sandbox test payment is verified. No real money was collected.'
+        : providerId === 'crypto'
+          ? 'Your reservation is confirmed. USDC was delivered to the business wallet.'
+          : 'Your reservation is confirmed. Bank settlement is tracked separately.'
       : 'We received a payment record but could not allocate this reservation. The team must review it.',
   );
   return (await paymentProjection(db, p.payment_attempt_id))!;
