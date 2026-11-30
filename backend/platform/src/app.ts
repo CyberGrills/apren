@@ -1041,7 +1041,17 @@ export function createApp(options: AppOptions = {}) {
       [id(req)],
     );
     if (!row) return fail(404, 'NOT_FOUND', 'Payment not found.');
-    await authorizeReservation(actorFor(res), row.reservation_id);
+    const actor = actorFor(res);
+    await authorizeReservation(actor, row.reservation_id);
+    if (environment === 'production' && Number(row.payment_provider_id) === 4) {
+      const tester = await one(
+        pool,
+        'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+        [actor.id],
+      );
+      if (!tester)
+        return fail(403, 'SANDBOX_ACCESS_REVOKED', 'This sandbox checkout is no longer enabled for this account.');
+    }
     const payment = (await S.paymentProjection(pool, row.payment_attempt_id))!;
     if (payment.mode !== paymentMode(provider, payment.provider))
       return fail(
