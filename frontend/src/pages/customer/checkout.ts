@@ -22,7 +22,9 @@ export function openCheckout(checkout: Checkout, navigate: NavigateFunction) {
       ? 'https://checkout.paystack.com'
       : provider === 'flutterwave'
         ? 'https://checkout.flutterwave.com'
-        : null;
+        : provider === 'opay'
+          ? 'https://sandboxcashier.opaycheckout.com'
+          : null;
   if (!origin || target.origin !== origin || target.username || target.password) {
     throw new Error('The payment link could not be verified. Open your bookings to continue.');
   }
@@ -37,7 +39,12 @@ export function openOpayCashier(cashierUrl: string) {
   } catch {
     throw new Error('The OPay payment link could not be verified. Open your bookings to continue.');
   }
-  if (target.protocol !== 'https:' || target.username || target.password)
+  if (
+    target.protocol !== 'https:' ||
+    target.origin !== 'https://sandboxcashier.opaycheckout.com' ||
+    target.username ||
+    target.password
+  )
     throw new Error('The OPay payment link could not be verified. Open your bookings to continue.');
   window.location.assign(target.href);
 }
