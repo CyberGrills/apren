@@ -1,4 +1,5 @@
 import { ErrorPopup } from './Feedback.tsx';
+import { Brand } from './Brand.tsx';
 export { useFeedback, SuccessNotice } from './Feedback.tsx';
 import type { Offering } from '@7even/contracts';
 import { formatMoney } from '@7even/engine';
@@ -71,7 +72,7 @@ export function Loading({ inline = false, fullscreen = false, label = 'Loading 7
       aria-label={label}
       aria-live="polite"
     >
-      <span className="seven-loading-spinner" aria-hidden="true" />
+      <span className="seven-loading-mark" aria-hidden="true"><Brand compact /></span>
       <span className="sr-only">{label}…</span>
     </div>
   );
