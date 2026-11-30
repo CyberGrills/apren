@@ -64,12 +64,26 @@ export function EmptyState({
 export function ErrorNotice({ message, retry }: { message: string; retry?: () => void }) {
   return <ErrorPopup message={message} retry={retry} />;
 }
-export function Loading({ inline = false, label = 'Preparing your 7even experience' }: { inline?: boolean; label?: string }) {
+export function Loading({ inline = false, label = 'Loading 7even' }: { inline?: boolean; label?: string }) {
   return (
-    <div className={inline ? 'seven-loading seven-loading-inline' : 'seven-loading'} role="status" aria-label={label} aria-live="polite">
-      <BrandIntro persistent inline={inline} />
+    <div
+      className={inline ? 'seven-loading seven-loading-inline' : 'seven-loading seven-loading-screen'}
+      role="status"
+      aria-label={label}
+      aria-live="polite"
+    >
+      <span className="seven-loading-spinner" aria-hidden="true" />
       <span className="sr-only">{label}…</span>
     </div>
+  );
+}
+export function Skeleton({ className = '', width, height }: { className?: string; width?: string; height?: string }) {
+  return (
+    <span
+      className={`seven-skeleton ${className}`.trim()}
+      style={{ width, height }}
+      aria-hidden="true"
+    />
   );
 }
 export function Money({ minor, currency = 'NGN' }: { minor: string; currency?: string }) {
