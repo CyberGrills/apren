@@ -216,3 +216,31 @@
     display: none;
   }
 }
+
+
+.seven-loading-cards {
+  align-items: start;
+}
+
+.seven-skeleton-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.seven-skeleton-image {
+  width: 100%;
+  aspect-ratio: 1.4;
+  border-radius: 0;
+}
+
+.seven-skeleton-copy {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seven-skeleton {
+    background: #292f2b;
+  }
+}
