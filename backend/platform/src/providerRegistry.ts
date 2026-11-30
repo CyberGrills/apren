@@ -22,7 +22,7 @@ export function paymentReadiness(
   environment: string,
   env: NodeJS.ProcessEnv = process.env,
 ): PaymentReadiness {
-  const production = environment === 'production' || env.VERCEL_ENV === 'production' || env.NODE_ENV === 'production';
+  const production = env.VERCEL_ENV ? env.VERCEL_ENV === 'production' : environment === 'production' || env.NODE_ENV === 'production';
   const mode: 'mock' | 'live' = env.PAYMENT_MODE
     ? env.PAYMENT_MODE === 'mock' ? 'mock' : 'live'
     : production ? 'live' : 'mock';
@@ -84,7 +84,7 @@ export class ProviderRegistry {
       crypto?: CryptoGateway;
     } = {},
   ) {
-    const production = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+    const production = process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : process.env.NODE_ENV === 'production';
     this.mode =
       options.mode ??
       (process.env.PAYMENT_MODE
