@@ -142,28 +142,21 @@
 }
 
 
-/* Neo-style loading: quiet emerald progress on a near-black surface. */
+/* Seasonal 7EVEN mark loader: the existing theme tokens drive every season and mode. */
 .seven-loading-screen {
   position: fixed;
   inset: 0;
   z-index: 1200;
   display: grid;
   place-items: center;
+  min-height: 100vh;
   min-height: 100dvh;
-  padding: 1rem;
-  background: #090b0a;
-  color: #dce7df;
-}
-
-.seven-loading-spinner {
-  display: block;
-  width: 22px;
-  height: 22px;
-  border: 2px solid rgb(52 211 153 / 18%);
-  border-top-color: #34d399;
-  border-right-color: #34d399;
-  border-radius: 50%;
-  animation: seven-neo-spin 850ms linear infinite;
+  padding: 1.25rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--season-accent) 10%, transparent), transparent 58%),
+    var(--paper);
+  color: var(--season-accent);
 }
 
 .seven-loading-inline {
@@ -174,10 +167,49 @@
   padding: 0.5rem;
 }
 
-.seven-loading-inline .seven-loading-spinner {
-  width: 16px;
-  height: 16px;
-  border-width: 2px;
+.seven-loading-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(3.25rem, 16vw, 4.75rem);
+  aspect-ratio: 184 / 214;
+  overflow: hidden;
+  color: var(--season-accent);
+  isolation: isolate;
+}
+
+.seven-loading-mark .brand {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 34vh;
+  color: inherit;
+  filter: drop-shadow(0 0 0.65rem color-mix(in srgb, currentColor 18%, transparent));
+}
+
+.seven-loading-mark::after {
+  position: absolute;
+  z-index: 1;
+  top: -18%;
+  bottom: -18%;
+  left: -72%;
+  width: 42%;
+  content: "";
+  transform: skewX(-19deg);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 88%, var(--season-accent)), transparent);
+  filter: blur(5px);
+  opacity: 0;
+  pointer-events: none;
+  animation: seven-mark-light-sweep 1.9s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+}
+
+.seven-loading-inline .seven-loading-mark {
+  width: 1.55rem;
+  flex: 0 0 auto;
+}
+
+.seven-loading-inline .seven-loading-mark::after {
+  animation-duration: 2.4s;
 }
 
 .seven-skeleton {
@@ -187,7 +219,7 @@
   min-height: 0.75rem;
   overflow: hidden;
   border-radius: 6px;
-  background: #202522;
+  background: color-mix(in srgb, var(--season-accent) 11%, var(--surface));
 }
 
 .seven-skeleton::after {
@@ -195,12 +227,15 @@
   inset: 0;
   content: "";
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(220 231 223 / 8%), transparent);
-  animation: seven-neo-shimmer 1.5s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--season-accent) 13%, transparent), transparent);
+  animation: seven-neo-shimmer 1.7s ease-in-out infinite;
 }
 
-@keyframes seven-neo-spin {
-  to { transform: rotate(360deg); }
+@keyframes seven-mark-light-sweep {
+  0%, 12% { left: -72%; opacity: 0; }
+  24% { opacity: 0.82; }
+  62% { opacity: 0.55; }
+  82%, 100% { left: 132%; opacity: 0; }
 }
 
 @keyframes seven-neo-shimmer {
@@ -208,16 +243,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seven-loading-spinner,
+  .seven-loading-mark::after,
   .seven-skeleton::after {
     animation: none;
-  }
-  .seven-skeleton::after {
     display: none;
   }
 }
-
-
+ 
 .seven-loading-cards {
   align-items: start;
 }
