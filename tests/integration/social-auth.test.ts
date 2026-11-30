@@ -103,6 +103,7 @@ test('social sign-in preserves browser binding, identities, linking and session 
     await t.test('a state is browser bound, short-lived and cannot be forged', async () => {
       const flow = await start('google', { returnTo: '//attacker.test' }); const person = identity();
       assert.match(flow.response.headers.get('set-cookie')!, /HttpOnly/);
+      assert.match(flow.response.headers.get('set-cookie')!, /SameSite=Lax/i, 'Google GET callback must use Lax so Safari sends the browser-binding cookie');
       const record = await one(pool, 'SELECT * FROM seven.social_auth_challenges WHERE state_hash=$1', [digestToken(flow.state)]);
       assert.notEqual(record?.state_hash, flow.state); assert.equal(record?.return_path, '/app'); assert.ok(new Date(record?.expires_at).getTime() <= Date.now() + 600001);
       assert.equal((await callback(flow, person.code, 'google', '')).headers.get('location'), '/login?authError=failed');
@@ -165,6 +166,7 @@ test('social sign-in preserves browser binding, identities, linking and session 
     await t.test('Apple form_post uses the temporary browser cookie without an ordinary session cookie or app Origin', async () => {
       const user = await account(); const signedIn = await login(user); const person = identity(user.email);
       const flow = await start('apple', { intent: 'link', returnTo: '/app/profile' }, signedIn.cookie, signedIn.json.data?.csrfToken);
+      assert.match(flow.response.headers.get('set-cookie')!, /SameSite=None/i, 'Apple form_post callback must retain cross-site cookie support');
       const result = await callback(flow, person.code, 'apple'); assert.equal(result.status, 303); assert.equal(result.headers.get('location'), '/app/profile?authSuccess=linked');
       assert.equal(await trackCreated(person.subject), user.id);
     });
