@@ -6,7 +6,7 @@ test('production payment readiness does not confuse live mode with configured pr
   const readiness = paymentReadiness('production', { VERCEL_ENV: 'production' } as NodeJS.ProcessEnv);
   assert.equal(readiness.mode, 'live');
   assert.equal(readiness.fiatReady, false);
-  assert.deepEqual(readiness.providers, { paystack: false, flutterwave: false, crypto: false });
+  assert.deepEqual(readiness.providers, { paystack: false, flutterwave: false, opaySandbox: false, crypto: false });
   assert.deepEqual(readiness.missingRequiredConfiguration, [
     'PAYSTACK_SECRET_KEY', 'FLUTTERWAVE_SECRET_KEY', 'FLUTTERWAVE_WEBHOOK_SECRET',
   ]);
