@@ -78,7 +78,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           <section className="seven-directory-rate-notes" aria-label="Published third-party rate references">
             <p className="public-eyebrow">Published rate references · not live quotes</p>
             <p className="seven-directory-rate-warning">
-              Sources disagree on prices. These are public snapshots, not guaranteed 7even rates or date-specific availability. Confirm the final total and cancellation terms with the property before paying.
+              These are published reference prices, not live quotes or date-specific availability. Confirm the final total and cancellation terms with the property before paying.
             </p>
             <ul>
               {listing.publishedRateNotes.map((note) => (
