@@ -52,7 +52,7 @@ function Protected({ roles }: { roles?: Role[] }) {
   if (loading)
     return (
       <main className="permission-screen" id="main-content">
-        <Loading />
+        <Loading fullscreen />
       </main>
     );
   if (error)
