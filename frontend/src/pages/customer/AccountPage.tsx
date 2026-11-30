@@ -12,6 +12,7 @@ import { BookingList } from './BookingList.tsx';
 import { ProfileView } from './ProfileView.tsx';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
 
+type BookingRequest = { id: string; businessName: string; category: string; city: string; status: string; preferredStartDate: string | null; preferredEndDate: string | null; partySize: number; requestDetails: string; businessResponse: string; createdAt: string };
 type AccountTab = 'bookings' | 'profile' | 'activity' | 'wallet' | 'benefits' | 'exchange';
 const headings: Record<AccountTab, { eyebrow: string; title: string; description: string }> = {
   bookings: { eyebrow: 'Your stays', title: 'Something to look forward to.', description: 'Your hotel and apartment reservations, with their current status.' },
@@ -27,6 +28,7 @@ export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
   const language = useSevenLanguage();
   const { data, loading, error, reload } = useApi<CustomerOverview>(user ? '/me/overview' : null);
   const rewards = useApi<Reward[]>(user && tab === 'wallet' ? '/rewards' : null);
+  const bookingRequests = useApi<BookingRequest[]>(user && tab === 'bookings' ? '/me/booking-requests' : null);
   const heading = language === 'pcm' ? {
     bookings: { eyebrow: 'Your stays', title: 'Your next enjoyment dey here.', description: 'See your hotel and apartment bookings, plus their current status.' },
     activity: { eyebrow: 'Your updates', title: 'Wetin dey happen with your plans.', description: 'Booking updates and anything wey need your attention.' },
@@ -78,7 +80,33 @@ export function AccountPage({ tab = 'bookings' }: { tab?: AccountTab }) {
         )}
         {data && user && (
           <div className="customer-content">
-            {tab === 'bookings' && <BookingList reservations={data.reservations} reload={reload} />}
+            {tab === 'bookings' && (
+              <>
+                <BookingList reservations={data.reservations} reload={reload} />
+                <section className="customer-value-section">
+                  <span className="public-eyebrow">REQUESTS THROUGH 7EVEN</span>
+                  <h2>Your booking requests</h2>
+                  {bookingRequests.loading && <Loading />}
+                  {bookingRequests.error && <ErrorNotice message={bookingRequests.error} retry={bookingRequests.reload} />}
+                  {!bookingRequests.loading && !bookingRequests.error && !(bookingRequests.data ?? []).length && <EmptyState title="No booking requests yet" description="Requests you submit from business listings will be saved here for follow-up." />}
+                  <div className="customer-trade-list">
+                    {(bookingRequests.data ?? []).map(request => (
+                      <article className="customer-trade-card" key={request.id}>
+                        <div>
+                          <span className="customer-reward-business">{request.category} · {request.city}</span>
+                          <h3>{request.businessName}</h3>
+                          <p className="public-small">Submitted {new Date(request.createdAt).toLocaleString('en-NG')} · {request.partySize} guest(s)</p>
+                          {request.preferredStartDate && <p className="public-small">Preferred date: {request.preferredStartDate}{request.preferredEndDate ? ' to ' + request.preferredEndDate : ''}</p>}
+                          {request.requestDetails && <p>{request.requestDetails}</p>}
+                          {request.businessResponse && <p><strong>7EVEN / business update:</strong> {request.businessResponse}</p>}
+                        </div>
+                        <StatusBadge status={request.status} />
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
             {tab === 'profile' && <ProfileView user={user} />}
             {tab === 'activity' && <ActivityView notifications={data.notifications} reload={reload} />}
             {tab === 'wallet' && (
