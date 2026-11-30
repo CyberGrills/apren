@@ -66,7 +66,7 @@ export function ErrorNotice({ message, retry }: { message: string; retry?: () =>
 export function Loading({ inline = false, fullscreen = false, label = 'Loading 7even' }: { inline?: boolean; fullscreen?: boolean; label?: string }) {
   return (
     <div
-      className={fullscreen ? 'seven-loading seven-loading-screen' : 'seven-loading seven-loading-inline'}
+      className={fullscreen ? 'seven-loading seven-loading-screen' : `seven-loading seven-loading-inline${inline ? ' seven-loading-compact' : ''}`}
       role="status"
       aria-label={label}
       aria-live="polite"
@@ -87,7 +87,7 @@ export function Skeleton({ className = '', width, height }: { className?: string
 }
 export function ListingSkeletons({ count = 3 }: { count?: number }) {
   return (
-    <div className="explore-grid seven-loading-cards" aria-label="Loading listings" aria-busy="true">
+    <div className="explore-grid seven-loading-cards" role="status" aria-label="Loading listings" aria-live="polite" aria-busy="true">
       {Array.from({ length: count }, (_, index) => (
         <article className="seven-skeleton-card" key={index}>
           <Skeleton className="seven-skeleton-image" />
