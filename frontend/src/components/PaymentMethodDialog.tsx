@@ -123,7 +123,7 @@ export function PaymentMethodDialog({
       {options && (
         <>
           {options.fiat.sandbox && <p className="notice">OPay sandbox checkout — test transactions only. No real money is collected.</p>}
-          {options.mode === 'mock' && (
+          {options.mode === 'mock' && !options.fiat.sandbox && (
             <p className="notice">{pcm ? 'Na local test checkout be this. No real money or token go move.' : 'Local test checkout. No real money or tokens move.'}</p>
           )}
           {options.existingPaymentId ? (
