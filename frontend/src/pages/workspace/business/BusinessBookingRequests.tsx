@@ -19,7 +19,7 @@ export function BusinessBookingRequests(){
   }
   return <section className="business-list">
     <p className="public-small">These are customer enquiries, not confirmed reservations. Confirm availability, final price and terms before accepting. Acceptance here does not reserve inventory or trigger payment.</p>
-    {loading&&<Loading/>}{error&&<ErrorNotice message={error} retry={reload}/ >}{actionError&&<ErrorNotice message={actionError}/>}
+    {loading&&<Loading/>}{error&&<ErrorNotice message={error} retry={reload} />}{actionError&&<ErrorNotice message={actionError}/>}
     {!loading&&!error&&!(data??[]).length&&<EmptyState title="No booking requests assigned" description="Requests matching this approved business listing will appear here. Other directory enquiries are reviewed by 7EVEN operations."/>}
     {(data??[]).map(item=><article className="business-card" key={item.id}>
       <div className="business-card-header"><div><p className="eyebrow">{item.category} · {item.city}</p><h2>{item.businessName}</h2></div><StatusBadge status={item.status}/></div>
