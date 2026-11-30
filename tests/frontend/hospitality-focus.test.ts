@@ -124,6 +124,7 @@ test('published offering cards have explicit booking CTAs and the loader stacks 
   const loaderStyles = source('../../frontend/src/styles/brand-intro.css');
   assert.match(ui, /offering-booking-cta/);
   assert.match(ui, /seven-loading-stack/);
+  assert.match(ui, /seven-loading-draw[\s\S]*?aria-hidden="true"/);
   assert.match(ui, /<Brand compact \/>[\s\S]*?<Brand compact \/>[\s\S]*?<Brand compact \/>/);
   assert.match(loaderStyles, /@keyframes seven-stack-pop/);
   assert.match(loaderStyles, /var\(--season-accent\)/);
