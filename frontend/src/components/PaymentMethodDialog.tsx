@@ -198,7 +198,10 @@ export function PaymentMethodDialog({
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>
               {pcm ? 'Go back' : 'Go back'}
             </button>
-            {!options.existingPaymentId && (
+            {options.fiat.available &&
+              options.fiat.provider === 'opay' &&
+              options.fiat.sandbox &&
+              !options.existingPaymentId && (
               <button
                 type="button"
                 className="btn opay-payment-button"

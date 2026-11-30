@@ -1034,6 +1034,41 @@ export function createApp(options: AppOptions = {}) {
       (actor) => P.checkout(pool, provider, actor, id(req), publicOrigin, input),
     );
   });
+  // Compatibility endpoint used by the hotel booking dialog. It delegates to the
+  // same reservation-bound checkout and never trusts a browser-supplied redirect.
+  route('post', '/bookings/:id/pay/opay', async (req, res) => {
+    const input = z.strictObject({ returnUrl: z.url() }).parse(req.body);
+    const reservationId = id(req);
+    const requestedOrigin = new URL(input.returnUrl).origin;
+    if (!allowedOrigins.has(requestedOrigin))
+      return fail(400, 'INVALID_RETURN_URL', 'Return URL must use the 7EVEN website origin.');
+    return financialMutation(
+      req,
+      res,
+      (actor) => authorizeReservation(actor, reservationId),
+      async (actor) => {
+        const options = await P.paymentOptions(pool, provider, actor, reservationId);
+        if (!options.fiat.available || options.fiat.provider !== 'opay' || !options.fiat.sandbox)
+          return fail(409, 'OPAY_SANDBOX_UNAVAILABLE', 'OPay sandbox checkout is not enabled for this account.');
+        const checkout = await P.checkout(
+          pool,
+          provider,
+          actor,
+          reservationId,
+          publicOrigin,
+          { method: 'FIAT' },
+        );
+        if (checkout.provider !== 'opay' || checkout.mode !== 'opay')
+          return fail(409, 'OPAY_SANDBOX_UNAVAILABLE', 'This booking did not resolve to the OPay sandbox provider.');
+        return {
+          cashierUrl: checkout.checkoutUrl,
+          paymentId: checkout.paymentId,
+          reference: checkout.reference,
+          mode: checkout.mode,
+        };
+      },
+    );
+  });
   route('get', '/payments/:id/checkout', async (req, res) => {
     const row = await one(
       pool,
@@ -1041,7 +1076,17 @@ export function createApp(options: AppOptions = {}) {
       [id(req)],
     );
     if (!row) return fail(404, 'NOT_FOUND', 'Payment not found.');
-    await authorizeReservation(actorFor(res), row.reservation_id);
+    const actor = actorFor(res);
+    await authorizeReservation(actor, row.reservation_id);
+    if ((process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : environment === 'production') && Number(row.payment_provider_id) === providerIds.opay) {
+      const tester = await one(
+        pool,
+        'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+        [actor.id],
+      );
+      if (!tester)
+        return fail(403, 'SANDBOX_ACCESS_REVOKED', 'This sandbox checkout is no longer enabled for this account.');
+    }
     const payment = (await S.paymentProjection(pool, row.payment_attempt_id))!;
     if (payment.mode !== paymentMode(provider, payment.provider))
       return fail(
@@ -2201,6 +2246,76 @@ export function createApp(options: AppOptions = {}) {
     requireRole(actorFor(res), ['ADMIN']);
     const businessId = req.query.businessId === undefined ? undefined : z.uuid().parse(req.query.businessId);
     return listingReadiness(pool, { businessId, production: environment === 'production' });
+  });
+  route('get', '/admin/payment-sandbox/testers', async (_req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    return rows(pool, `
+      SELECT t.tester_id AS "testerId",u.email,u.display_name AS "displayName",
+             t.granted_at AS "grantedAt",t.revoked_at AS "revokedAt",
+             grantor.email AS "grantedBy"
+      FROM seven.opay_sandbox_testers t
+      JOIN seven.users u ON u.user_id=t.user_id
+      JOIN seven.users grantor ON grantor.user_id=t.granted_by
+      ORDER BY t.granted_at DESC
+      LIMIT 500
+    `);
+  });
+  route('post', '/admin/payment-sandbox/testers', async (req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    const input = z.strictObject({
+      email: z.email().trim().toLowerCase(),
+      reason: z.string().trim().min(5).max(300),
+    }).parse(req.body);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['ADMIN']);
+      const user = await one<{ user_id: string; email: string; display_name: string }>(
+        db,
+        `SELECT u.user_id,u.email,u.display_name FROM seven.users u
+         JOIN seven.roles role ON role.role_id=u.role_id
+         WHERE lower(u.email)=lower($1) AND u.is_active AND role.role_code='CUSTOMER'
+         FOR UPDATE OF u`,
+        [input.email],
+      );
+      if (!user)
+        return fail(404, 'CUSTOMER_ACCOUNT_NOT_FOUND', 'An active customer account with that email was not found.');
+      let grant = await one<{ tester_id: string }>(
+        db,
+        'UPDATE seven.opay_sandbox_testers SET revoked_at=NULL,granted_by=$2,granted_at=now(),reason=$3 WHERE user_id=$1 AND revoked_at IS NOT NULL RETURNING tester_id',
+        [user.user_id, actor.id, input.reason],
+      );
+      if (!grant)
+        grant = await one<{ tester_id: string }>(
+          db,
+          'INSERT INTO seven.opay_sandbox_testers(tester_id,user_id,granted_by,reason) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING tester_id',
+          [randomUUID(), user.user_id, actor.id, input.reason],
+        );
+      if (!grant)
+        grant = await one<{ tester_id: string }>(
+          db,
+          'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+          [user.user_id],
+        );
+      await S.audit(db, actor, null, 'payment.opay_sandbox_access_granted', grant?.tester_id ?? user.user_id, input.reason);
+      return { testerId: grant?.tester_id, email: user.email, displayName: user.display_name, active: true };
+    });
+  });
+  route('post', '/admin/payment-sandbox/testers/:id/revoke', async (req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    const input = z.strictObject({ reason: z.string().trim().min(5).max(300) }).parse(req.body);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['ADMIN']);
+      const testerId = id(req);
+      const revoked = await one<{ tester_id: string; email: string }>(
+        db,
+        `UPDATE seven.opay_sandbox_testers t SET revoked_at=coalesce(t.revoked_at,now())
+         FROM seven.users u WHERE t.tester_id=$1 AND u.user_id=t.user_id
+         RETURNING t.tester_id,u.email`,
+        [testerId],
+      );
+      if (!revoked) return fail(404, 'TESTER_NOT_FOUND', 'Sandbox tester account was not found.');
+      await S.audit(db, actor, null, 'payment.opay_sandbox_access_revoked', testerId, input.reason);
+      return { testerId: revoked.tester_id, email: revoked.email, active: false };
+    });
   });
   route('post', '/admin/businesses/:id/status', async (req, res) => {
     requireRole(actorFor(res), ['ADMIN']);
