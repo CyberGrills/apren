@@ -2291,7 +2291,7 @@ export function createApp(options: AppOptions = {}) {
     requireRole(actor, ['ADMIN']);
     const input = parse(C.subaccountInput, req);
     const adapter = providerFor(provider, input.provider);
-    const verified = input.provider === 'opay'
+    const verified = (input.provider === 'opay'
       ? {
           merchant_id: process.env.OPAY_SANDBOX_MERCHANT_ID,
           currency: 'NGN',
@@ -2299,7 +2299,7 @@ export function createApp(options: AppOptions = {}) {
           active: true,
           sandbox: true,
         }
-      : await adapter.subaccount(input.subaccountCode);
+      : await adapter.subaccount(input.subaccountCode)) as Record<string, unknown>;
     if (
       input.provider === 'opay'
         ? adapter.mode !== 'opay' || input.subaccountCode !== process.env.OPAY_SANDBOX_MERCHANT_ID
