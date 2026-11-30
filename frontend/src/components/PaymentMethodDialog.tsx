@@ -122,6 +122,7 @@ export function PaymentMethodDialog({
       {existingError && <ErrorNotice message={existingError} retry={reloadExisting} />}
       {options && (
         <>
+          {options.fiat.sandbox && <p className="notice">OPay sandbox checkout — test transactions only. No real money is collected.</p>}
           {options.mode === 'mock' && (
             <p className="notice">{pcm ? 'Na local test checkout be this. No real money or token go move.' : 'Local test checkout. No real money or tokens move.'}</p>
           )}
@@ -147,9 +148,11 @@ export function PaymentMethodDialog({
                 <span>
                   <strong>{pcm ? 'Card or bank transfer' : 'Card or bank payment'}</strong>
                   <span>
-                    {options.fiat.provider === 'paystack'
-                      ? 'Paystack · ₦50,000 and below'
-                      : 'Flutterwave · above ₦50,000'}
+                    {options.fiat.provider === 'opay'
+                      ? 'OPay · Primary gateway (sandbox)'
+                      : options.fiat.provider === 'paystack'
+                        ? 'Paystack · ₦50,000 and below'
+                        : 'Flutterwave · above ₦50,000'}
                   </span>
                   <small>
                     {options.fiat.reason ??
