@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Brand } from './Brand.tsx';
+import { Loading } from './ui.tsx';
 
 export function BrandIntro({ persistent = false, inline = false }: { persistent?: boolean; inline?: boolean }) {
   const [visible, setVisible] = useState(
@@ -14,7 +14,7 @@ export function BrandIntro({ persistent = false, inline = false }: { persistent?
     const handleMotionChange = () => {
       if (motionPreference.matches) dismiss();
     };
-    const timeout = window.setTimeout(dismiss, 1100);
+    const timeout = window.setTimeout(dismiss, 1400);
 
     window.addEventListener('pointerdown', dismiss, { capture: true, passive: true });
     window.addEventListener('keydown', dismiss, true);
@@ -41,7 +41,7 @@ export function BrandIntro({ persistent = false, inline = false }: { persistent?
         }
       }}
     >
-      <Brand compact />
+      <Loading fullscreen={!inline} inline={inline} />
     </div>
   );
 }
