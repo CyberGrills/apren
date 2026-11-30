@@ -91,6 +91,77 @@
 .customer-page .modal .field {
   margin-top: 0.5rem;
 }
+.customer-booking-tools {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.customer-booking-search {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.customer-booking-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+}
+.customer-booking-search input:focus-visible,
+.customer-booking-filters button:focus-visible {
+  outline: 3px solid var(--season-accent);
+  outline-offset: 2px;
+}
+.customer-booking-filters {
+  display: flex;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.2rem 0.15rem 0.35rem;
+  scrollbar-width: thin;
+}
+.customer-booking-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 42px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.customer-booking-filters button.active {
+  border-color: var(--accent);
+  background: var(--surface-active);
+  color: var(--ink);
+  font-weight: 700;
+}
+.customer-booking-filter-count {
+  min-width: 1.35rem;
+  padding: 0.1rem 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  text-align: center;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
 .customer-bookings {
   display: grid;
   gap: 2rem;
@@ -725,6 +796,16 @@
   }
 }
 @media (max-width: 600px) {
+  .customer-booking-tools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .customer-booking-filters {
+    margin-inline: -0.15rem;
+  }
+  .customer-booking-filters button {
+    min-height: 44px;
+  }
   .customer-main {
     padding-block: 2.5rem 4rem;
   }
