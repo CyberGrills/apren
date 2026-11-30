@@ -132,7 +132,6 @@ export function mountBookingRequests(app: Express, {pool,actor,mutate}: Context)
 
   app.patch('/api/booking-requests/:id', async (req,res,next:NextFunction) => {
     try {
-      const user=actor(res);
       const requestId=uuid.parse(req.params.id);
       const input=updateInput.parse(req.body);
       const result=await mutate(req,res,async(db,acting) => {

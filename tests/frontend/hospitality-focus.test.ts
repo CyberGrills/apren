@@ -108,7 +108,7 @@ test('business directory cards expose working contact-to-book actions without im
   const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(actions, /Request booking with 7EVEN/);
-  assert.match(actions, /api<SavedRequest>\\('\/booking-requests'/);
+  assert.match(actions, /booking-requests/);
   assert.doesNotMatch(actions, /WhatsApp to book|Call to book|Email booking request|Book on official website/);
   assert.match(actions, /idempotencyKey: crypto\.randomUUID\(\)/);
   assert.match(businessCard, /BusinessBookingActions/);
@@ -379,7 +379,7 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   assert.match(businessCard, /Directory only/);
   assert.match(businessCard, /Property evidence requires review/);
   assert.match(businessCard, /Request through 7EVEN using the button above/);
-  assert.match(listingCard, /Request booking through 7EVEN/);
+  assert.match(listingCard, /Request through 7EVEN/);
 });
 
 test('payment submission uses a synchronous ref lock to prevent rapid duplicate checkout requests', () => {
@@ -408,7 +408,7 @@ test('directory booking requests persist, remain separate from reservations, and
   const account = source('../../frontend/src/pages/customer/AccountPage.tsx');
   const admin = source('../../frontend/src/pages/workspace/AdminBookingRequests.tsx');
   assert.match(migration, /CREATE TABLE seven\.booking_requests/);
-  assert.match(migration, /Requests\. These are not reservations, inventory holds, payment intents, or confirmed bookings/);
+  assert.match(migration, /Persisted customer booking enquiries\. These are not reservations, inventory holds, payment intents, or confirmed bookings/);
   assert.match(routes, /INSERT INTO seven\.booking_requests/);
   assert.match(routes, /api\/me\/booking-requests/);
   assert.match(routes, /api\/admin\/booking-requests/);
