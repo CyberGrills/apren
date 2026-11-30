@@ -101,7 +101,7 @@ export function TestCheckoutPage() {
                   <dt>Provider</dt>
                   <dd>
                     {(payment.provider as string) === 'opay'
-                      ? 'OPay'
+                      ? payment.mode === 'opay' ? 'OPay · Sandbox test' : 'OPay'
                       : payment.provider === 'paystack'
                         ? 'Paystack'
                         : payment.provider === 'crypto'
