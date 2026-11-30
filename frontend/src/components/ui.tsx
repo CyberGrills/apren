@@ -72,7 +72,13 @@ export function Loading({ inline = false, fullscreen = false, label = 'Loading 7
       aria-label={label}
       aria-live="polite"
     >
-      <span className="seven-loading-mark" aria-hidden="true"><Brand compact /></span>
+      <span className="seven-loading-mark" aria-hidden="true">
+        <svg className="seven-loading-draw" viewBox="0 0 184 214" focusable="false">
+          <path className="seven-loading-draw-first" d="M8 12H174L73.5 204" />
+          <path className="seven-loading-draw-second" d="M20 49H132L35.5 204" />
+        </svg>
+        <Brand compact />
+      </span>
       <span className="sr-only">{label}…</span>
     </div>
   );
