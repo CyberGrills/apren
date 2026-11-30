@@ -7,7 +7,7 @@
   background: var(--paper);
   color: var(--accent);
   pointer-events: none;
-  animation: brand-intro-fade 180ms ease 800ms both;
+  animation: brand-intro-fade 180ms ease 1.1s both;
 }
 
 .brand-intro .brand {
@@ -37,11 +37,9 @@
   color: var(--accent);
 }
 
-.brand-loading-state .brand {
-  width: clamp(132px, 20vw, 176px);
-  height: auto;
-  color: inherit;
-  animation: brand-loading-breathe 1.35s ease-in-out infinite;
+/* Legacy brand-loading-state uses the same shared 7EVEN loader now. */
+.brand-loading-state {
+  color: var(--season-accent);
 }
 
 @keyframes brand-loading-breathe {
@@ -190,13 +188,13 @@
 
 .seven-loading-mark .brand {
   opacity: 0;
-  animation: seven-logo-reveal 6.4s ease-in-out infinite;
+  animation: seven-logo-reveal 1.35s ease-out 1 forwards;
 }
 
 .seven-loading-draw {
   overflow: visible;
   opacity: 1;
-  animation: seven-draw-fade 6.4s ease-in-out infinite;
+  animation: seven-draw-fade 1.35s ease-out 1 forwards;
 }
 
 .seven-loading-draw path {
@@ -208,13 +206,13 @@
   stroke-dasharray: 620;
   stroke-dashoffset: 620;
   filter: drop-shadow(0 0 5px currentColor);
-  animation: seven-logo-trace 6.4s cubic-bezier(0.42, 0, 0.22, 1) infinite;
+  animation: seven-logo-trace 1.2s cubic-bezier(0.42, 0, 0.22, 1) 1 forwards;
 }
 
 .seven-loading-draw .seven-loading-draw-second {
   stroke-dasharray: 470;
   stroke-dashoffset: 470;
-  animation-delay: 420ms;
+  animation-delay: 140ms;
 }
 
 .seven-loading-inline .seven-loading-mark {
@@ -224,7 +222,7 @@
 
 .seven-loading-inline .seven-loading-draw path,
 .seven-loading-inline .brand {
-  animation-duration: 5.2s;
+  animation-duration: 1.35s;
 }
 
 .seven-skeleton {
@@ -247,20 +245,18 @@
 }
 
 @keyframes seven-logo-trace {
-  0%, 4% { stroke-dashoffset: 620; }
-  62% { stroke-dashoffset: 0; }
-  72%, 100% { stroke-dashoffset: 0; }
+  from { stroke-dashoffset: 620; }
+  to { stroke-dashoffset: 0; }
 }
 
 @keyframes seven-draw-fade {
-  0%, 70% { opacity: 1; }
-  78%, 100% { opacity: 0; }
+  0%, 82% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 @keyframes seven-logo-reveal {
-  0%, 73% { opacity: 0; }
-  80%, 94% { opacity: 1; }
-  100% { opacity: 0; }
+  0%, 84% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 @keyframes seven-neo-shimmer {
