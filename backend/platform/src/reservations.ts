@@ -387,33 +387,33 @@ export async function actOnReservation(
       [id],
     );
     if (!sandboxPayment) {
-    const quote = await one(
-      db,
-      'SELECT terms_snapshot FROM seven.quotes q JOIN seven.reservations r USING(quote_id) WHERE r.reservation_id=$1',
-      [id],
-    );
-    const policy = await one(db, 'SELECT * FROM seven.policies WHERE policy_id=$1', [
-      quote?.terms_snapshot.policyVersion,
-    ]);
-    if (!policy) return fail(409, 'POLICY_MISSING', 'The accepted earning policy is unavailable.');
-    const points = earnPoints(
-      r.price.serviceMinor,
-      String(policy?.earn_spend_minor ?? '100000'),
-      Number(policy?.earn_points ?? 10),
-    );
-    await db.query('SELECT user_id FROM seven.users WHERE user_id=$1 FOR UPDATE', [r.customerId]);
-    await pointsJournal(db, `earn:${id}`, `Completed visit: ${r.title}`, [
-      { account: `customer:${r.customerId}`, amount: points },
-      { account: 'issuer', amount: -points },
-    ]);
-    await observation(db, r.businessId, r.offeringId, 'FULFILLED', `fulfilled:${id}`);
-    await notify(
-      db,
-      r.customerId,
-      'Thanks for visiting',
-      `Your completed visit earned ${points} points.`,
-      '/app/points',
-    );
+      const quote = await one(
+        db,
+        'SELECT terms_snapshot FROM seven.quotes q JOIN seven.reservations r USING(quote_id) WHERE r.reservation_id=$1',
+        [id],
+      );
+      const policy = await one(db, 'SELECT * FROM seven.policies WHERE policy_id=$1', [
+        quote?.terms_snapshot.policyVersion,
+      ]);
+      if (!policy) return fail(409, 'POLICY_MISSING', 'The accepted earning policy is unavailable.');
+      const points = earnPoints(
+        r.price.serviceMinor,
+        String(policy?.earn_spend_minor ?? '100000'),
+        Number(policy?.earn_points ?? 10),
+      );
+      await db.query('SELECT user_id FROM seven.users WHERE user_id=$1 FOR UPDATE', [r.customerId]);
+      await pointsJournal(db, `earn:${id}`, `Completed visit: ${r.title}`, [
+        { account: `customer:${r.customerId}`, amount: points },
+        { account: 'issuer', amount: -points },
+      ]);
+      await observation(db, r.businessId, r.offeringId, 'FULFILLED', `fulfilled:${id}`);
+      await notify(
+        db,
+        r.customerId,
+        'Thanks for visiting',
+        `Your completed visit earned ${points} points.`,
+        '/app/points',
+      );
     }
   }
   if (next === 'CANCELLED')
