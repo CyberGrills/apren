@@ -334,26 +334,6 @@ textarea::placeholder {
   line-height: 1.7;
   margin: 0 auto 1.2rem;
 }
-.loading-state {
-  padding: 2rem 0;
-  color: var(--muted);
-  display: flex;
-  gap: 0.7rem;
-  align-items: center;
-}
-.loading-dot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  background: var(--accent);
-  border-radius: 100%;
-  animation: pulse 1s ease-in-out infinite alternate;
-}
-@keyframes pulse {
-  to {
-    opacity: 0.25;
-  }
-}
 .status {
   display: inline-flex;
   padding: 0.3rem 0.6rem;
