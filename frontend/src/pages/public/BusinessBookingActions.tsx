@@ -22,13 +22,15 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
   const digits = (business.contactPhone ?? '').replace(/[^\d+]/g, '');
   const whatsappDigits = (business.contactWhatsapp ?? '').replace(/\D/g, '');
   const whatsappIsValid = /^\+?[1-9]\d{7,14}$/.test((business.contactWhatsapp ?? '').replace(/[\s()-]/g, ''));
+  const bookingEmail = business.contactEmail?.trim();
+  const validBookingEmail = bookingEmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(bookingEmail) ? bookingEmail : null;
   const website = webUrl(business.websiteUrl);
   const bookingPage = webUrl(business.officialBookingUrl);
   const subject = encodeURIComponent('Booking enquiry — ' + business.name + ' via 7EVEN');
   const body = encodeURIComponent(
     'Hello, I found ' + business.name + ' on 7EVEN. Please confirm availability, current rates, and booking terms.\n\nMy preferred dates/details:\n'
   );
-  const fallback = !digits && !whatsappIsValid && !business.contactEmail;
+  const fallback = !digits && !whatsappIsValid && !validBookingEmail;
   return (
     <nav className="business-booking-actions" aria-label={business.name + ' booking and contact options'}>
       {whatsappIsValid && (
@@ -46,8 +48,8 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
           Call to book
         </a>
       )}
-      {business.contactEmail && (
-        <a className="btn btn-secondary" href={'mailto:' + business.contactEmail + '?subject=' + subject + '&body=' + body}>
+      {validBookingEmail && (
+        <a className="btn btn-secondary" href={'mailto:' + encodeURIComponent(validBookingEmail) + '?subject=' + subject + '&body=' + body}>
           Email booking request
         </a>
       )}
