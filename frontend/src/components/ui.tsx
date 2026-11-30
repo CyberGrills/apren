@@ -14,7 +14,6 @@ import {
   type RefObject,
 } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BrandIntro } from './BrandIntro.tsx';
 export function PageHeader({
   eyebrow,
   title,
