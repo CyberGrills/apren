@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, RefreshCw, Star, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, RefreshCw, Star, Trash2, Upload } from 'lucide-react';
 import { useFeedback } from '../../../components/Feedback.tsx';
 import { ErrorNotice, Loading } from '../../../components/ui.tsx';
 import { useApi } from '../../../hooks/useApi.ts';
@@ -169,7 +169,7 @@ export function BusinessPhotoGallery() {
             </div>
             <button type="button" className="icon-button" aria-label={'Remove ' + photo.file.name} onClick={() => removeQueued(photo.id)} disabled={busy === photo.id}><Trash2 size={17} /></button>
           </article>)}
-          <div className="business-photo-queue-actions"><span>{queued.length} photo{queued.length === 1 ? '' : 's'} ready to submit</span><button type="button" className="btn btn-primary" onClick={() => void uploadAll()} disabled={!!busy || queued.some((photo) => photo.altText.trim().length < 3)}>{busy ? <LoaderCircle size={16} className="spin" /> : <Upload size={16} />} Submit for review</button></div>
+          <div className="business-photo-queue-actions"><span>{queued.length} photo{queued.length === 1 ? '' : 's'} ready to submit</span><button type="button" className="btn btn-primary" onClick={() => void uploadAll()} disabled={!!busy || queued.some((photo) => photo.altText.trim().length < 3)}>{busy ? <Loading inline label="Submitting photos" /> : <Upload size={16} />} Submit for review</button></div>
         </div>}
       </section>
       {loading && <Loading />}
