@@ -95,7 +95,7 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             <ul>
               {listing.publishedRateNotes.map((note) => (
                 <li key={`${note.source}:${note.roomType}`}>
-                  <span><strong>{note.roomType}</strong><small>{note.source}</small></span>
+                  <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
                   <span>{note.rate}</span>
                 </li>
               ))}
