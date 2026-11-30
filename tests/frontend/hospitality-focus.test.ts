@@ -360,3 +360,18 @@ test('hotel booking room count matches the stay quote API maximum', () => {
   assert.match(bookingPanel, /Up to \$\{maxQuantity\} per reservation/);
   assert.match(stayBooking, /rooms: z\.number\(\)\.int\(\)\.min\(1\)\.max\(20\)/);
 });
+
+
+test('customer bookings support mobile search and lifecycle filters without hiding reservation actions', () => {
+  const bookings = source('../../frontend/src/pages/customer/BookingList.tsx');
+  assert.match(bookings, /type BookingFilter = 'ALL' \| 'UPCOMING' \| 'PAST' \| 'CANCELLED'/);
+  assert.match(bookings, /aria-pressed={filter === value}/);
+  assert.match(bookings, /reservation\.reference/);
+  assert.match(bookings, /reservation\.endDate \?\? reservation\.startDate/);
+  assert.match(bookings, /visibleReservations\.map/);
+  assert.match(bookings, /Continue to payment/);
+  assert.match(bookings, /Cancel booking/);
+  const styles = source('../../frontend/src/styles/customer.css');
+  assert.match(styles, /\.customer-booking-tools/);
+  assert.match(styles, /@media \(max-width: 600px\)[\s\S]*?\.customer-booking-tools/);
+});
