@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getDirectorySourceFreshness, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { OfflineSaveButton } from '../../components/OfflineSaveButton.tsx';
 import { BusinessBookingActions } from './BusinessBookingActions.tsx';
@@ -10,9 +11,11 @@ const categoryLabel = {
 
 export function DirectoryListingCard({ listing }: { listing: DirectoryListing }) {
   const sourceFreshness = getDirectorySourceFreshness(listing.sourceCheckedAt);
+  const [imageFailed, setImageFailed] = useState(false);
+  const roomBookingPhone = (listing.contactWhatsapp ?? '').replace(/\D/g, '');
   return (
     <article className="seven-directory-card">
-      {listing.imageUrl ? (
+      {listing.imageUrl && !imageFailed ? (
         <a
           className="seven-directory-image-link"
           href={listing.sourceUrl}
@@ -25,21 +28,18 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
             alt={`${listing.name} in ${listing.city}, ${listing.state}`}
             loading="lazy"
             decoding="async"
-            referrerPolicy="no-referrer"
-            onError={(event) => {
-              event.currentTarget.style.visibility = 'hidden';
-            }}
+            onError={() => setImageFailed(true)}
           />
         </a>
       ) : (
         <div className="seven-directory-image-link seven-business-directory-photo-placeholder" role="img" aria-label={`Original ${listing.name} photos are being added`}>
-          <span>Property photos being added</span>
+          <span>{imageFailed ? 'Property image unavailable — contact the hotel for its latest gallery' : 'Property photos being added'}</span>
         </div>
       )}
       <div className="seven-directory-card-body">
         <div className="seven-directory-card-meta">
           <span>{categoryLabel[listing.kind]}</span>
-          <span>Directory only</span>
+          <span>{listing.bookingMode === 'EXTERNAL' ? 'External booking available' : 'Directory listing'}</span>
         </div>
         <h3>{listing.name}</h3>
         <p className="seven-directory-location">
@@ -96,7 +96,9 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
               {listing.publishedRateNotes.map((note) => (
                 <li key={`${note.source}:${note.roomType}`}>
                   <span><strong>{note.roomType}</strong>{note.description && <small>{note.description}</small>}<small>{note.source}</small></span>
-                  <span>{note.rate}</span>
+                  <span className="seven-directory-rate-booking"><strong>{note.rate}</strong>{listing.bookingMode === 'EXTERNAL' && roomBookingPhone && (
+                    <a className="btn btn-secondary" href={'https://wa.me/' + roomBookingPhone + '?text=' + encodeURIComponent('Hello Merry Spill, I found you on 7EVEN and would like to book the ' + note.roomType + ' at the published price ' + note.rate + '. Please confirm availability for my dates, the final total, and payment instructions.')} target="_blank" rel="noopener noreferrer">Book this room</a>
+                  )}</span>
                 </li>
               ))}
             </ul>
@@ -112,6 +114,13 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           </nav>
         )}
 
+        {listing.galleryImageUrls && listing.galleryImageUrls.length > 1 && (
+          <div className="seven-business-photo-thumbnails" aria-label={`${listing.name} additional property photos`}>
+            {listing.galleryImageUrls.slice(1, 4).map((url, index) => (
+              <img key={url} src={url} alt={`${listing.name} property view ${index + 2}`} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+            ))}
+          </div>
+        )}
         <BusinessBookingActions business={{
           name: listing.name,
           contactPhone: listing.contactPhone,
@@ -120,8 +129,10 @@ export function DirectoryListingCard({ listing }: { listing: DirectoryListing })
           websiteContactEmail: listing.websiteContactEmail,
           websiteUrl: listing.websiteUrl,
           officialBookingUrl: listing.officialBookingUrl,
+          officialRoomsUrl: listing.officialRoomsUrl,
+          bookingActionLabel: listing.bookingActionLabel,
         }} />
-        <p className="seven-directory-disclaimer">Not bookable or payable through 7even yet. Use the official or marketplace booking flow for date-specific rates and payment protections.</p>
+        <p className="seven-directory-disclaimer">{listing.bookingMode === 'EXTERNAL' ? 'External booking: your request opens the hotel’s official WhatsApp booking channel. The hotel confirms room availability, final price, payment instructions, and reservation status directly. This is not an instant 7EVEN inventory confirmation.' : 'Not bookable or payable through 7EVEN yet. Use the official or marketplace booking flow for date-specific rates and payment protections.'}</p>
       </div>
     </article>
   );

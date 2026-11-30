@@ -343,9 +343,9 @@ export function ExplorePage() {
           <section className="explore-results" aria-labelledby="explore-source-listings-title">
             <div className="explore-results-heading">
               <h2 id="explore-source-listings-title">
-                {kind === 'DINING' ? 'Dining around you' : 'Things to explore'}
+                {kind === 'STAY' ? 'Featured hotel partners' : kind === 'DINING' ? 'Dining around you' : 'Things to explore'}
               </h2>
-              <span>Source-backed directory listings · confirm details with each venue</span>
+              <span>{kind === 'STAY' ? 'Partner hotel profiles · book directly with the property' : 'Source-backed directory listings · confirm details with each venue'}</span>
             </div>
             <div className="explore-grid">
               {directoryListings.map((listing) => (
