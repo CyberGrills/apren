@@ -33,12 +33,21 @@ export function paymentReadiness(
   const opaySandbox = sandboxAllowed && env.OPAY_SANDBOX_ENABLED === 'true' && Boolean(env.OPAY_SANDBOX_PUBLIC_KEY) && Boolean(env.OPAY_SANDBOX_SECRET_KEY) && Boolean(env.OPAY_SANDBOX_MERCHANT_ID) && Boolean(env.OPAY_SANDBOX_CALLBACK_URL);
   const crypto = env.CRYPTO_ENABLED === 'true' && Boolean(env.BASE_RPC_URL) &&
     (!production || env.CRYPTO_CHAIN_ID === '8453');
+  const opaySandboxMissing = [
+    ...(!env.OPAY_SANDBOX_PUBLIC_KEY ? ['OPAY_SANDBOX_PUBLIC_KEY'] : []),
+    ...(!env.OPAY_SANDBOX_SECRET_KEY ? ['OPAY_SANDBOX_SECRET_KEY'] : []),
+    ...(!env.OPAY_SANDBOX_MERCHANT_ID ? ['OPAY_SANDBOX_MERCHANT_ID'] : []),
+    ...(!env.OPAY_SANDBOX_CALLBACK_URL ? ['OPAY_SANDBOX_CALLBACK_URL'] : []),
+    ...(production && env.OPAY_SANDBOX_PRODUCTION_DEMO !== 'true'
+      ? ['OPAY_SANDBOX_PRODUCTION_DEMO=true']
+      : []),
+  ];
   const missingRequiredConfiguration = [
     ...(mode === 'live' ? [] : ['PAYMENT_MODE=live']),
     ...(!paystack ? ['PAYSTACK_SECRET_KEY'] : []),
     ...(!flutterwaveSecret ? ['FLUTTERWAVE_SECRET_KEY'] : []),
     ...(!flutterwaveWebhook ? ['FLUTTERWAVE_WEBHOOK_SECRET'] : []),
-    ...(env.OPAY_SANDBOX_ENABLED === 'true' && !opaySandbox ? ['OPAY_SANDBOX_PUBLIC_KEY', 'OPAY_SANDBOX_SECRET_KEY', 'OPAY_SANDBOX_MERCHANT_ID', 'OPAY_SANDBOX_CALLBACK_URL'] : []),
+    ...(env.OPAY_SANDBOX_ENABLED === 'true' && !opaySandbox ? opaySandboxMissing : []),
   ];
   return {
     mode,
