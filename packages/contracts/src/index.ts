@@ -26,7 +26,7 @@ export type SettlementStatus = 'UNSETTLED' | 'PENDING' | 'SETTLED' | 'FLAGGED' |
 export type BusinessStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type BenefitStatus = 'AVAILABLE' | 'LOCKED' | 'CONSUMED' | 'EXPIRED' | 'REVOKED';
 export type TradeStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED';
-export type PaymentProviderId = 'flutterwave' | 'paystack' | 'crypto';
+export type PaymentProviderId = 'flutterwave' | 'paystack' | 'opay' | 'crypto';
 export type PaymentMethod = 'FIAT' | 'USDC_BASE';
 export type PaymentExecutionMode = 'mock' | PaymentProviderId;
 
@@ -487,7 +487,7 @@ export interface Checkout {
   method?: PaymentMethod;
 }
 export interface PaymentOptions {
-  fiat: { provider: 'flutterwave' | 'paystack'; available: boolean; reason: string | null };
+  fiat: { provider: 'flutterwave' | 'paystack' | 'opay'; available: boolean; reason: string | null; sandbox: boolean };
   crypto: {
     available: boolean;
     reason: string | null;
