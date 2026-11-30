@@ -342,7 +342,7 @@ test('multi-provider PostgreSQL API, upgrade and financial invariants', {
           pool,
           "SELECT money_journal_id FROM seven.money_journals WHERE source_reference='receipt:opay:opay-fixture-transaction'",
         );
-        assert.equal(testReceiptJournal, null, 'Sandbox success must not post real-money journal entries.');
+        assert.equal(testReceiptJournal, undefined, 'Sandbox success must not post real-money journal entries.');
       } finally {
         delete providers.adapters.opay;
         if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
