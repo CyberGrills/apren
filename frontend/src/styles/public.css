@@ -3613,3 +3613,54 @@
     flex-wrap: wrap;
   }
 }
+
+.business-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+.business-booking-actions .btn {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.78rem;
+}
+.business-booking-website {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-underline-offset: 4px;
+}
+.business-booking-site-email,
+.business-booking-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+.business-booking-site-email a {
+  color: var(--ink);
+}
+.offering-booking-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: fit-content;
+  margin-top: 0.9rem;
+  text-decoration: none;
+}
+.seven-business-directory-photo-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  padding: 1rem;
+  background: var(--season-surface);
+  color: var(--muted);
+  text-align: center;
+}
