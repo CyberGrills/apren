@@ -107,6 +107,35 @@ describe('checkout destination boundary', () => {
     );
   });
 
+
+  it('opens the OPay sandbox cashier only for a saved OPay sandbox checkout', () => {
+    const saved = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    const destinations: string[] = [];
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { location: { assign: (url: string) => destinations.push(url) } },
+    });
+    try {
+      openCheckout(
+        {
+          ...fixture,
+          mode: 'opay',
+          provider: 'opay',
+          checkoutUrl: 'https://sandboxcashier.opaycheckout.com/apiCashier/checkout?orderToken=TEST',
+        },
+        (() => {
+          throw new Error('OPay sandbox checkout must use the approved cashier origin.');
+        }) as NavigateFunction,
+      );
+      assert.deepEqual(destinations, [
+        'https://sandboxcashier.opaycheckout.com/apiCashier/checkout?orderToken=TEST',
+      ]);
+    } finally {
+      if (saved) Object.defineProperty(globalThis, 'window', saved);
+      else Reflect.deleteProperty(globalThis, 'window');
+    }
+  });
+
   it('opens Paystack only on its own approved HTTPS checkout origin', () => {
     const saved = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const destinations: string[] = [];
@@ -149,8 +178,8 @@ describe('OPay cashier destination boundary', () => {
       value: { location: { assign: (url: string) => destinations.push(url) } },
     });
     try {
-      openOpayCashier('https://cashier.example/checkout/session');
-      assert.deepEqual(destinations, ['https://cashier.example/checkout/session']);
+      openOpayCashier('https://sandboxcashier.opaycheckout.com/checkout/session');
+      assert.deepEqual(destinations, ['https://sandboxcashier.opaycheckout.com/checkout/session']);
     } finally {
       if (saved) Object.defineProperty(globalThis, 'window', saved);
       else Reflect.deleteProperty(globalThis, 'window');
@@ -161,7 +190,8 @@ describe('OPay cashier destination boundary', () => {
     for (const url of [
       'http://cashier.example/pay',
       'javascript:alert(1)',
-      'https://user:pass@cashier.example/pay',
+      'https://user:pass@sandboxcashier.opaycheckout.com/pay',
+      'https://cashier.example/pay',
       'not a url',
     ]) assert.throws(() => openOpayCashier(url), /payment link could not be verified/);
   });
