@@ -6,6 +6,8 @@ type BookingContact = {
   websiteContactEmail?: string | null;
   websiteUrl?: string | null;
   officialBookingUrl?: string | null;
+  officialRoomsUrl?: string | null;
+  bookingActionLabel?: string | null;
 };
 
 function webUrl(value: string | null | undefined): string | null {
@@ -26,6 +28,8 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
   const validBookingEmail = bookingEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bookingEmail) ? bookingEmail : null;
   const website = webUrl(business.websiteUrl);
   const bookingPage = webUrl(business.officialBookingUrl);
+  const roomsPage = webUrl(business.officialRoomsUrl);
+  const bookingIsWhatsApp = Boolean(bookingPage && new URL(bookingPage).hostname === 'wa.me');
   const subject = encodeURIComponent('Booking enquiry — ' + business.name + ' via 7EVEN');
   const body = encodeURIComponent(
     'Hello, I found ' + business.name + ' on 7EVEN. Please confirm availability, current rates, and booking terms.\n\nMy preferred dates/details:\n'
@@ -33,7 +37,7 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
   const fallback = !digits && !whatsappIsValid && !validBookingEmail;
   return (
     <nav className="business-booking-actions" aria-label={business.name + ' booking and contact options'}>
-      {whatsappIsValid && (
+      {whatsappIsValid && !bookingIsWhatsApp && (
         <a
           className="btn btn-primary"
           href={'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent('Hello, I found ' + business.name + ' on 7EVEN. Please confirm availability, current rates, and booking terms.')}
@@ -59,7 +63,12 @@ export function BusinessBookingActions({ business }: { business: BookingContact 
         </a>
       )}
       {bookingPage && (
-        <a className="btn btn-secondary" href={bookingPage} target="_blank" rel="noopener noreferrer">
+        <a className="btn btn-primary" href={bookingPage} target="_blank" rel="noopener noreferrer">
+          {business.bookingActionLabel || (bookingIsWhatsApp ? 'Book via WhatsApp' : 'Book on official website')}
+        </a>
+      )}
+      {roomsPage && (
+        <a className="btn btn-secondary" href={roomsPage} target="_blank" rel="noopener noreferrer">
           View rooms and rates
         </a>
       )}
