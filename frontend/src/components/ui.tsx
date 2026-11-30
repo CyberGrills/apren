@@ -85,6 +85,23 @@ export function Skeleton({ className = '', width, height }: { className?: string
     />
   );
 }
+export function ListingSkeletons({ count = 3 }: { count?: number }) {
+  return (
+    <div className="explore-grid seven-loading-cards" aria-label="Loading listings" aria-busy="true">
+      {Array.from({ length: count }, (_, index) => (
+        <article className="seven-skeleton-card" key={index}>
+          <Skeleton className="seven-skeleton-image" />
+          <div className="seven-skeleton-copy">
+            <Skeleton width="38%" height="0.65rem" />
+            <Skeleton width="76%" height="1.1rem" />
+            <Skeleton width="52%" height="0.7rem" />
+            <Skeleton width="30%" height="0.85rem" />
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
 export function Money({ minor, currency = 'NGN' }: { minor: string; currency?: string }) {
   return <span className="money">{formatMoney(minor, currency)}</span>;
 }
