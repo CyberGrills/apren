@@ -23,7 +23,7 @@ const input = {
 
 test('OPay sandbox creates a Nigerian NGN hosted cashier checkout with integer kobo', async () => {
   let requestUrl = '';
-  let requestInit: RequestInit | undefined;
+  let requestInit;
   const provider = new OpaySandboxProvider({
     ...credentials,
     transport: async (url, init) => {
@@ -47,7 +47,7 @@ test('OPay sandbox creates a Nigerian NGN hosted cashier checkout with integer k
   assert.deepEqual(body.amount, { total: 7500000, currency: 'NGN' });
   assert.equal(body.productList[0].price, 7500000);
   assert.equal(body.callbackUrl, credentials.callbackUrl);
-  assert.equal((requestInit?.headers as Record<string, string>).Authorization, 'Bearer sandbox-public');
+  assert.equal(requestInit?.headers.Authorization, 'Bearer sandbox-public');
 });
 
 test('OPay status verification signs the request and normalizes a successful NGN receipt', async () => {
@@ -77,7 +77,7 @@ test('OPay status verification signs the request and normalizes a successful NGN
     amountMinor: 7500000,
     feeMinor: 10000,
   });
-  assert.match((requestInit?.headers as Record<string, string>).Authorization, /^Bearer [a-f0-9]{128}$/);
+  assert.match(requestInit?.headers.Authorization, /^Bearer [a-f0-9]{128}$/);
 });
 
 test('OPay callback signature validates the documented SHA3-512 canonical payload', () => {
