@@ -65,7 +65,7 @@ export async function paymentOptions(
         Number(a.payment_provider_id) === providerIds[id] &&
         Number(a.execution_mode_id) === modeFor(id),
     );
-  const production = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  const production = process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : process.env.NODE_ENV === 'production';
   const sandboxTester = Boolean(await one(
     pool,
     'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
@@ -149,7 +149,7 @@ export async function checkout(
     await reservationAccess(db, actor, r);
     if (r.status !== 'HELD' || !r.holdExpiresAt || Date.parse(r.holdExpiresAt) - Date.now() < 60000)
       return fail(409, 'HOLD_EXPIRED', 'This hold is too close to expiry. Request a new quote.');
-    const production = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+    const production = process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : process.env.NODE_ENV === 'production';
     const sandboxTester = Boolean(await one(
       db,
       'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
