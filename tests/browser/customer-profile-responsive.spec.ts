@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { installApiMocks } from './mocks.ts';
+import { installApiMocks, session } from './mocks.ts';
 
 const widths = [320, 375, 390, 520, 768, 820, 860, 861, 900, 1024, 1440];
 
