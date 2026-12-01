@@ -14,7 +14,7 @@ export function BrandIntro({ persistent = false, inline = false }: { persistent?
     const handleMotionChange = () => {
       if (motionPreference.matches) dismiss();
     };
-    const timeout = window.setTimeout(dismiss, 1650);
+    const timeout = window.setTimeout(dismiss, 5600);
 
     window.addEventListener('pointerdown', dismiss, { capture: true, passive: true });
     window.addEventListener('keydown', dismiss, true);
