@@ -111,7 +111,7 @@ test('social sign-in preserves browser binding, identities, linking and session 
       const userId = await trackCreated(person.subject); assert.ok(userId);
       const user = await one(pool, 'SELECT u.password_hash,r.role_code FROM seven.users u JOIN seven.roles r USING(role_id) WHERE user_id=$1', [userId]);
       assert.equal(user?.password_hash, 'external'); assert.equal(user?.role_code, 'CUSTOMER');
-      assert.equal((await callback(flow, person.code)).headers.get('location'), '/login?authError=failed');
+      assert.equal((await callback(flow, person.code)).headers.get('location'), '/login?authError=state_invalid');
     });
     await t.test('ten concurrent callbacks produce one identity and one session', async () => {
       const flow = await start(); const person = identity();
