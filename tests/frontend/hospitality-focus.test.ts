@@ -132,15 +132,18 @@ test('business directory cards expose working contact-to-book actions without im
   assert.doesNotMatch(directory, /First Star Hotel|partner-first-star-hotel/);
 });
 
-test('published offering cards have explicit booking CTAs and the loader stacks three 7 marks', () => {
+test('published offering cards have explicit booking CTAs and the loader slowly draws one seasonal 7 mark', () => {
   const ui = source('../../frontend/src/components/ui.tsx');
   const loaderStyles = source('../../frontend/src/styles/brand-intro.css');
+  const intro = source('../../frontend/src/components/BrandIntro.tsx');
   assert.match(ui, /offering-booking-cta/);
-  assert.match(ui, /seven-loading-stack/);
-  assert.match(ui, /seven-loading-draw[\s\S]*?aria-hidden="true"/);
-  assert.match(ui, /<Brand compact \/>[\s\S]*?<Brand compact \/>[\s\S]*?<Brand compact \/>/);
-  assert.match(loaderStyles, /@keyframes seven-stack-pop/);
-  assert.match(loaderStyles, /var\(--season-accent\)/);
+  assert.match(ui, /seven-loading-draw[\\s\\S]*?aria-hidden="true"/);
+  assert.match(ui, /<Brand compact \\/>/);
+  assert.doesNotMatch(ui, /seven-loading-stack|seven-loading-spinner/);
+  assert.match(loaderStyles, /seven-logo-trace 5\\.2s/);
+  assert.match(loaderStyles, /var\\(--season-accent\\)/);
+  assert.match(loaderStyles, /prefers-reduced-motion/);
+  assert.match(intro, /window\\.setTimeout\\(dismiss, 5600\\)/);
 });
 
 test('customer wallet, benefits and exchange routes expose existing reward operations', () => {
