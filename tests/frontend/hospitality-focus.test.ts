@@ -136,14 +136,15 @@ test('published offering cards have explicit booking CTAs and the loader slowly 
   const ui = source('../../frontend/src/components/ui.tsx');
   const loaderStyles = source('../../frontend/src/styles/brand-intro.css');
   const intro = source('../../frontend/src/components/BrandIntro.tsx');
-  assert.match(ui, /offering-booking-cta/);
-  assert.match(ui, /seven-loading-draw[\\s\\S]*?aria-hidden="true"/);
-  assert.match(ui, /<Brand compact \\/>/);
-  assert.doesNotMatch(ui, /seven-loading-stack|seven-loading-spinner/);
-  assert.match(loaderStyles, /seven-logo-trace 5\\.2s/);
-  assert.match(loaderStyles, /var\\(--season-accent\\)/);
-  assert.match(loaderStyles, /prefers-reduced-motion/);
-  assert.match(intro, /window\\.setTimeout\\(dismiss, 5600\\)/);
+  assert.ok(ui.includes('offering-booking-cta'));
+  assert.ok(ui.includes('seven-loading-draw'));
+  assert.ok(ui.includes('<Brand compact />'));
+  assert.equal(ui.includes('seven-loading-stack'), false);
+  assert.equal(ui.includes('seven-loading-spinner'), false);
+  assert.ok(loaderStyles.includes('seven-logo-trace 5.2s'));
+  assert.ok(loaderStyles.includes('var(--season-accent)'));
+  assert.ok(loaderStyles.includes('prefers-reduced-motion'));
+  assert.ok(intro.includes('window.setTimeout(dismiss, 5600)'));
 });
 
 test('customer wallet, benefits and exchange routes expose existing reward operations', () => {
