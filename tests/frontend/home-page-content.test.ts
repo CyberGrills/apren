@@ -46,3 +46,16 @@ test('green editorial image alt text and source register describe the forest-pat
   assert.match(sources, /6\. Kate Gundareva, Unsplash\.\nA green forest path with trees and foliage\./);
   assert.doesNotMatch(sources, /<Describe exactly what the photo page shows\./);
 });
+
+const documentHtml = readFileSync(
+  new URL('../../frontend/index.html', import.meta.url),
+  'utf8',
+);
+
+test('document metadata does not promise instant hotel reservations or rewards before supply is live', () => {
+  assert.match(
+    documentHtml,
+    /name="description" content="Discover stays, dining and experiences across Nigeria with 7EVEN\. A stay becomes bookable only after its partner confirms the details and availability\."/,
+  );
+  assert.doesNotMatch(documentHtml, /Reserve with 7even and earn points/i);
+});
