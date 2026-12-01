@@ -160,7 +160,7 @@ test('social sign-in preserves browser binding, identities, linking and session 
       const user = await account(); const signedIn = await login(user); const person = identity(user.email);
       const flow = await start('google', { intent: 'link' }, signedIn.cookie, signedIn.json.data?.csrfToken);
       await pool.query('DELETE FROM seven.sessions WHERE user_id=$1', [user.id]);
-      assert.equal((await callback(flow, person.code)).headers.get('location'), '/login?authError=failed');
+      assert.equal((await callback(flow, person.code)).headers.get('location'), '/login?authError=state_invalid');
       assert.equal(await trackCreated(person.subject), undefined);
     });
     await t.test('Apple form_post uses the temporary browser cookie without an ordinary session cookie or app Origin', async () => {
