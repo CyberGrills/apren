@@ -63,21 +63,15 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
         ? document.activeElement
         : null;
-    const formControl = document.querySelector<HTMLElement>(
-      'dialog[open] input:not([disabled]), form input:not([disabled]), form button[type=submit]:not([disabled]), main button:not([disabled]), main a[href]',
-    );
-    dialog?.showModal();
+    // Feedback is global app chrome, not a navigation-blocking confirmation.
+    // showModal() creates a viewport-wide ::backdrop that can obscure every workspace.
+    // Keep the dialog non-modal so the page remains visible and usable behind the notice.
+    dialog?.show();
     primary.current?.focus();
     return () => {
       dialog?.close();
       queueMicrotask(() => {
-        const target =
-          before?.isConnected && !before.hasAttribute('disabled')
-            ? before
-            : formControl?.isConnected
-              ? formControl
-              : null;
-        target?.focus();
+        if (before?.isConnected && !before.hasAttribute('disabled')) before.focus();
       });
     };
   }, []);
