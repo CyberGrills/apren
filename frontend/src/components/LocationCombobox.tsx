@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { searchLocations } from '../lib/locationSearch.ts';
+import '../styles/location-fields.css';
 
 const MAX_VISIBLE = 50;
 

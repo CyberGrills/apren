@@ -15,6 +15,7 @@ import { ErrorNotice } from './ui.tsx';
 import '../styles/location-fields.css';
 
 const stateCache = new Map<string, NigeriaLocation[]>();
+const stateOptions = nigeriaStates.map((item) => ({ id: item.code, name: item.name, detail: 'State' }));
 
 export function StateCityFields({
   initialState = '',
@@ -28,6 +29,7 @@ export function StateCityFields({
   prefix?: string;
 }) {
   const [state, setState] = useState(findNigeriaState(initialState ?? '')?.name ?? '');
+  const [stateText, setStateText] = useState(findNigeriaState(initialState ?? '')?.name ?? '');
   const [city, setCity] = useState(initialCity);
   const [cities, setCities] = useState<NigeriaLocation[]>([]);
   const [loading, setLoading] = useState(false);
@@ -104,23 +106,25 @@ export function StateCityFields({
     <>
       <div className="location-field">
         <label htmlFor={`${prefix}-state`}>State</label>
-        <select
+        <LocationCombobox
           id={`${prefix}-state`}
           name="state"
-          value={state}
-          required={required}
-          onChange={(event) => {
-            setState(event.target.value);
-            setCity('');
+          value={stateText}
+          onChange={(value) => {
+            const key = value.trim().toLocaleLowerCase('en-NG');
+            const match = nigeriaStates.find((item) => item.name.toLocaleLowerCase('en-NG') === key);
+            const next = match?.name ?? '';
+            setStateText(match ? match.name : value);
+            if (next !== state) {
+              setState(next);
+              setCity('');
+            }
           }}
-        >
-          <option value="">{required ? 'Select a state' : 'All states in Nigeria'}</option>
-          {nigeriaStates.map((item) => (
-            <option key={item.code} value={item.name}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+          options={stateOptions}
+          required={required}
+          strict
+          placeholder={required ? 'Type a state' : 'All states, or type one'}
+        />
       </div>
       <div className="location-field">
         <label htmlFor={`${prefix}-city`}>City or area</label>
@@ -130,7 +134,11 @@ export function StateCityFields({
           value={city}
           onChange={setCity}
           onSelectOption={(location) => {
-            if (!state) setState(findNigeriaState(location.state)?.name ?? location.state);
+            if (!state) {
+              const name = findNigeriaState(location.state)?.name ?? location.state;
+              setState(name);
+              setStateText(name);
+            }
           }}
           options={state ? cities : remoteCities}
           loading={state ? loading : remoteLoading}
