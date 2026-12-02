@@ -5,9 +5,9 @@
   display: grid;
   place-items: center;
   background: var(--paper);
-  color: var(--accent);
+  color: var(--season-accent);
   pointer-events: none;
-  animation: brand-intro-fade 180ms ease 1.35s both;
+  animation: brand-intro-fade 180ms ease 5.35s both;
 }
 
 @keyframes brand-intro-fade {
@@ -120,51 +120,15 @@
   color: inherit;
 }
 
-.seven-loading-stack {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.seven-loading-stack .brand {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.seven-loading-mark .brand {
   opacity: 0;
-  transform: translateY(18px) scale(0.72);
-  transform-origin: center;
-  filter: drop-shadow(0 0 0.35rem color-mix(in srgb, var(--season-accent) 35%, transparent));
-  animation: seven-stack-pop 720ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-
-.seven-loading-stack .brand:nth-child(1) {
-  z-index: 1;
-  --seven-stack-y: 13px;
-  --seven-stack-opacity: 0.42;
-  animation-delay: 360ms;
-}
-
-.seven-loading-stack .brand:nth-child(2) {
-  z-index: 2;
-  --seven-stack-y: 6px;
-  --seven-stack-opacity: 0.68;
-  animation-delay: 500ms;
-}
-
-.seven-loading-stack .brand:nth-child(3) {
-  z-index: 3;
-  --seven-stack-y: -1px;
-  --seven-stack-opacity: 1;
-  animation-delay: 640ms;
+  animation: seven-mark-reveal 5.2s cubic-bezier(0.42, 0, 0.22, 1) infinite;
 }
 
 .seven-loading-draw {
   overflow: visible;
   opacity: 1;
-  animation: seven-draw-fade 1.35s ease-out 1 forwards;
+  animation: seven-draw-fade 5.2s ease-in-out infinite;
 }
 
 .seven-loading-draw path {
@@ -173,25 +137,22 @@
   stroke-width: 20;
   stroke-linecap: square;
   stroke-linejoin: bevel;
+  filter: drop-shadow(0 0 5px currentColor);
   stroke-dasharray: 620;
   stroke-dashoffset: 620;
-  filter: drop-shadow(0 0 5px currentColor);
-  animation: seven-logo-trace 1.2s cubic-bezier(0.42, 0, 0.22, 1) 1 forwards;
+  animation: seven-logo-trace 5.2s cubic-bezier(0.42, 0, 0.22, 1) infinite;
 }
 
 .seven-loading-draw .seven-loading-draw-second {
   stroke-dasharray: 470;
   stroke-dashoffset: 470;
-  animation-delay: 140ms;
+  animation-name: seven-logo-trace-short;
+  animation-delay: 240ms;
 }
 
 .seven-loading-inline .seven-loading-mark {
   width: 1.65rem;
   flex: 0 0 auto;
-}
-
-.seven-loading-inline .seven-loading-draw path {
-  animation-duration: 1.2s;
 }
 
 .seven-skeleton {
@@ -214,19 +175,26 @@
 }
 
 @keyframes seven-logo-trace {
-  from { stroke-dashoffset: 620; }
-  to { stroke-dashoffset: 0; }
+  0%, 6% { stroke-dashoffset: 620; opacity: 1; }
+  68%, 84% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 620; opacity: 0; }
+}
+
+@keyframes seven-logo-trace-short {
+  0%, 6% { stroke-dashoffset: 470; opacity: 1; }
+  68%, 84% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 470; opacity: 0; }
 }
 
 @keyframes seven-draw-fade {
-  0%, 82% { opacity: 1; }
+  0%, 84% { opacity: 1; }
   100% { opacity: 0; }
 }
 
-@keyframes seven-stack-pop {
-  0% { opacity: 0; transform: translateY(18px) scale(0.72); }
-  62% { opacity: var(--seven-stack-opacity); transform: translateY(calc(var(--seven-stack-y) - 3px)) scale(1.13); }
-  100% { opacity: var(--seven-stack-opacity); transform: translateY(var(--seven-stack-y)) scale(1); }
+@keyframes seven-mark-reveal {
+  0%, 70% { opacity: 0; }
+  76%, 96% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 @keyframes seven-neo-shimmer {
@@ -238,10 +206,9 @@
     display: none;
     animation: none;
   }
-  .seven-loading-stack .brand {
+  .seven-loading-mark .brand {
     animation: none;
-    opacity: var(--seven-stack-opacity, 1);
-    transform: translateY(var(--seven-stack-y, 0)) scale(1);
+    opacity: 1;
   }
   .seven-skeleton::after {
     animation: none;
