@@ -244,6 +244,18 @@ export function ReceptionPage() {
       {data && (
         <>
           <MetricsStrip metrics={data.metrics} />
+          {user?.role === 'RECEPTION' && data.offerings.some((offer) => offer.kind === 'STAY' && offer.published) && (
+            <section className="stack" aria-label="Hotel room availability">
+              <div>
+                <p className="eyebrow">HOTEL OPERATIONS</p>
+                <h2>Room availability</h2>
+                <p className="small-copy">Confirm sellable rooms for your assigned properties. Rates and room details remain owner-managed.</p>
+              </div>
+              {data.offerings.filter((offer) => offer.kind === 'STAY' && offer.published).map((offer) => (
+                <ReceptionStayAvailability key={offer.id} offering={offer} />
+              ))}
+            </section>
+          )}
           <div className="toolbar">
             <div className="desk-tabs">
               {[
@@ -544,5 +556,112 @@ function ConsumeDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
         </form>
       )}
     </Modal>
+  );
+}
+
+
+interface ReceptionRoomCalendarRow {
+  room_type_id: string;
+  room_name: string;
+  max_occupancy: number;
+  total_rooms: number | null;
+  service_date: string | null;
+  capacity: number | null;
+  allocated_count: number | null;
+  inventory_source: string | null;
+  inventory_confirmed_at: string | null;
+}
+function ReceptionStayAvailability({ offering }: { offering: Offering }) {
+  const [startDate, setStartDate] = useState(localDateNow());
+  const [endDate, setEndDate] = useState(() => {
+    const date = new Date(localDateNow() + 'T12:00:00Z');
+    date.setUTCDate(date.getUTCDate() + 6);
+    return date.toISOString().slice(0, 10);
+  });
+  const [rows, setRows] = useState<ReceptionRoomCalendarRow[]>([]);
+  const [roomTypeId, setRoomTypeId] = useState('');
+  const [capacity, setCapacity] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      const query = new URLSearchParams({ offeringId: offering.id, startDate, endDate });
+      const result = await api<{ rooms: ReceptionRoomCalendarRow[] }>(`/business/stay/calendar?${query}`);
+      setRows(result.rooms);
+      const unique = [...new Map(result.rooms.map((row) => [row.room_type_id, row])).values()];
+      if (!unique.some((row) => row.room_type_id === roomTypeId)) {
+        setRoomTypeId(unique[0]?.room_type_id ?? '');
+        setCapacity(unique[0]?.total_rooms == null ? '' : String(unique[0].total_rooms));
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load room availability.');
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => { void load(); }, [offering.id, startDate, endDate]);
+  const roomTypes = [...new Map(rows.map((row) => [row.room_type_id, row])).values()];
+  const selected = roomTypes.find((row) => row.room_type_id === roomTypeId);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api(`/business/stay/rooms/${selected.room_type_id}/availability`, {
+        method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
+        body: { startDate, endDate, capacity: Number(capacity) },
+      });
+      setNotice('Availability confirmed. Existing reservations were protected.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not update availability.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="panel stack" aria-label={`Availability for ${offering.title}`}>
+      <div><h3>{offering.title}</h3><p className="small-copy">Room availability only · no rate editing</p></div>
+      <div className="form-grid">
+        <Field label="From"><input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></Field>
+        <Field label="Through"><input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} required /></Field>
+      </div>
+      {loading ? <Loading /> : roomTypes.length === 0 ? (
+        <EmptyState title="No room categories yet." description="Ask the business owner to configure room categories before reception can confirm inventory." />
+      ) : (
+        <>
+          <div className="stack">
+            {roomTypes.map((room) => {
+              const nights = rows.filter((row) => row.room_type_id === room.room_type_id && row.service_date);
+              const latest = nights[nights.length - 1];
+              return <div key={room.room_type_id} className="queue-item">
+                <div><strong>{room.room_name}</strong><p className="small-copy">{room.max_occupancy} guests · {room.total_rooms ?? 'Physical room count not recorded'}</p></div>
+                <div><strong>{latest?.capacity == null ? 'Not confirmed' : `${Math.max(0, latest.capacity - (latest.allocated_count ?? 0))} available`}</strong><p className="small-copy">{latest?.inventory_source === 'MANUAL' ? 'Staff confirmed' : 'Needs confirmation'}</p></div>
+              </div>;
+            })}
+          </div>
+          <form className="form-grid" onSubmit={(event) => void submit(event)}>
+            <div className="form-wide"><Field label="Room category"><select value={roomTypeId} onChange={(event) => {
+              const id = event.target.value;
+              setRoomTypeId(id);
+              const room = roomTypes.find((item) => item.room_type_id === id);
+              setCapacity(room?.total_rooms == null ? '' : String(room.total_rooms));
+            }}>{roomTypes.map((room) => <option key={room.room_type_id} value={room.room_type_id}>{room.room_name}</option>)}</select></Field></div>
+            <div className="form-wide"><Field label="Total sellable rooms per night"><input type="number" min="0" max={selected?.total_rooms ?? 10000} step="1" value={capacity} onChange={(event) => setCapacity(event.target.value)} required /></Field></div>
+            <div className="form-wide"><p className="small-copy">This sets total capacity for every night in the selected range, not rooms remaining. The server rejects changes that would displace existing allocations or exceed the verified physical room count.</p></div>
+            <div className="form-wide"><button className="btn btn-primary btn-small" type="submit" disabled={busy || !selected || !capacity.trim()}>{busy ? 'Saving…' : 'Confirm room availability'}</button></div>
+          </form>
+        </>
+      )}
+      {error && <ErrorNotice message={error} retry={() => void load()} />}
+      {notice && <p className="notice" role="status">{notice}</p>}
+    </article>
   );
 }
