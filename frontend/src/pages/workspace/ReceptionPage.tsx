@@ -585,7 +585,7 @@ function ReceptionStayAvailability({ offering }: { offering: Offering }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -602,8 +602,8 @@ function ReceptionStayAvailability({ offering }: { offering: Offering }) {
     } finally {
       setLoading(false);
     }
-  }
-  useEffect(() => { void load(); }, [offering.id, startDate, endDate]);
+  }, [offering.id, startDate, endDate, roomTypeId]);
+  useEffect(() => { void load(); }, [load]);
   const roomTypes = [...new Map(rows.map((row) => [row.room_type_id, row])).values()];
   const selected = roomTypes.find((row) => row.room_type_id === roomTypeId);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
