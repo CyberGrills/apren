@@ -116,7 +116,7 @@ test('sign-in transitions to the customer profile without a blocking full-screen
   await page.getByLabel('Password').fill('correct-test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-  await expect(page).toHaveURL(/\\/app\\/profile$/);
+  await expect(page).toHaveURL(/\/app\/profile$/);
   await expect(page.getByRole('heading', { name: 'Make yourself at home.', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Your name')).toBeVisible();
 
