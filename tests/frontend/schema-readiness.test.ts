@@ -9,6 +9,8 @@ interface ReadinessRow {
   booking_recovery_events_present: boolean;
   quote_recovery_session_column_present: boolean;
   recovery_policy_contract_present: boolean;
+  booking_requests_table_present: boolean;
+  booking_requests_policy_contract_present: boolean;
   demo_marketplace_schema_present: boolean;
 }
 
@@ -17,6 +19,7 @@ function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
     query: async (sql: string, values?: unknown[]) => {
       assert.match(sql, /migration_name\s*=\s*\$1/);
       assert.match(sql, /to_regclass\('seven\.booking_recovery_events'\)/);
+      assert.match(sql, /to_regclass\('seven\.booking_requests'\)/);
       assert.match(sql, /to_regclass\('seven\.demo_catalog_items'\)/);
       assert.match(sql, /to_regclass\('seven\.demo_wallets'\)/);
       assert.match(sql, /to_regclass\('seven\.demo_bookings'\)/);
@@ -29,6 +32,7 @@ function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
       assert.match(sql, /permissive\s*=\s*'PERMISSIVE'/);
       assert.match(sql, /lower\(btrim\(coalesce\(qual, ''\)\)\)\s*=\s*'true'/);
       assert.match(sql, /lower\(btrim\(coalesce\(with_check, ''\)\)\)\s*=\s*'true'/);
+      assert.match(sql, /lower\(btrim\(coalesce\(qual, ''\)\)\)\s*=\s*'false'/);
       assert.match(sql, /with_check IS NULL/);
       assert.deepEqual(values, [REQUIRED_SCHEMA_MIGRATION]);
       return { rows: row ? [row] : [] };
@@ -36,21 +40,25 @@ function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
   } as unknown as Pick<Pool, 'query'>;
 }
 
-test('schema readiness requires the recovery contract and only requires demo schema outside production', async () => {
+test('schema readiness requires recovery and booking-request contracts and scopes demo schema by environment', async () => {
   const complete = {
     migration_applied: true,
     demo_marketplace_schema_present: true,
     booking_recovery_events_present: true,
     quote_recovery_session_column_present: true,
     recovery_policy_contract_present: true,
+    booking_requests_table_present: true,
+    booking_requests_policy_contract_present: true,
   };
-  assert.equal(REQUIRED_SCHEMA_MIGRATION, '026_quote_recovery_session_attribution.sql');
+  assert.equal(REQUIRED_SCHEMA_MIGRATION, '053_booking_requests_policy_names.sql');
   assert.equal(await schemaIsReady(fakePool(complete), 'production'), true);
   assert.equal(await schemaIsReady(fakePool(complete), 'preview'), true);
   assert.equal(await schemaIsReady(fakePool({ ...complete, demo_marketplace_schema_present: false }), 'production'), true);
   assert.equal(await schemaIsReady(fakePool({ ...complete, demo_marketplace_schema_present: false }), 'preview'), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, migration_applied: false }), 'production'), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, booking_recovery_events_present: false })), false);
+  assert.equal(await schemaIsReady(fakePool({ ...complete, booking_requests_table_present: false }), 'production'), false);
+  assert.equal(await schemaIsReady(fakePool({ ...complete, booking_requests_policy_contract_present: false }), 'production'), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, quote_recovery_session_column_present: false })), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, recovery_policy_contract_present: false })), false);
   assert.equal(await schemaIsReady(fakePool(), 'production'), false);
@@ -75,7 +83,6 @@ test('both API entry points use schema-aware readiness rather than an old ledger
   assert.match(app, /actorFor\(res\)/);
   assert.match(app, /PROFILE_MEDIA_SCHEMA_NOT_READY/);
 });
-
 
 interface ProfileMediaReadinessRow {
   migration_applied: boolean;
