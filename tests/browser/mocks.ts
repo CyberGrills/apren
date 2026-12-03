@@ -38,6 +38,7 @@ export async function installApiMocks(page: Page, role: 'CUSTOMER' | 'BUSINESS_O
     if (path === '/auth/methods') return route.fulfill({ json: { data: { google: { enabled: false }, apple: { enabled: false }, passkeys: { enabled: false } } } });
     if (path === '/auth/passkeys') return route.fulfill({ json: { data: { passkeys: [] } } });
     if (path === '/auth/social/accounts') return route.fulfill({ json: { data: { accounts: [] } } });
+    if (path === '/me/booking-requests') return route.fulfill({ json: { data: [] } });
     if (path === '/me/overview') return route.fulfill({ json: { data: { reservations: [], notifications: [], points: { balance: 0, available: 0, reserved: 0, shortfall: 0, entries: [] }, benefits: [], trades: [] } } });
     if (path === '/rewards') return route.fulfill({ json: { data: [] } });
     if (path === '/me/avatar') return route.fulfill({ json: { data: { imageUrl: null } } });
