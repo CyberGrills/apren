@@ -3774,3 +3774,99 @@
   .seven-directory-card-body { padding: 1rem; }
   .seven-directory-gallery .seven-directory-image-link { aspect-ratio: 16 / 10; }
 }
+
+
+/* 7EVEN hotel directory cards: tighter image proportions, consistent grid alignment,
+   and a calmer compact layout across desktop, tablet and phone widths. */
+.seven-directory-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  align-items: stretch;
+  gap: clamp(0.8rem, 1.5vw, 1.15rem);
+}
+.seven-directory-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  border-radius: 14px;
+}
+.seven-directory-gallery,
+.seven-directory-card > .seven-directory-image-link {
+  aspect-ratio: 1.9 / 1;
+  min-height: 0;
+}
+.seven-directory-gallery .seven-directory-image-link {
+  aspect-ratio: auto;
+  height: 100%;
+}
+.seven-directory-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(0.85rem, 1.2vw, 1.05rem);
+}
+.seven-directory-card-meta {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+.seven-directory-card h3 {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.seven-directory-description {
+  display: -webkit-box;
+  min-height: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.seven-directory-source-freshness {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.seven-directory-card-body > .seven-directory-disclaimer {
+  margin-top: auto;
+}
+@media (min-width: 1200px) {
+  .seven-directory-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .seven-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .seven-directory-gallery,
+  .seven-directory-card > .seven-directory-image-link {
+    aspect-ratio: 1.65 / 1;
+  }
+  .seven-directory-card-body {
+    padding: 0.75rem;
+  }
+  .seven-directory-card-meta {
+    font-size: 0.62rem;
+  }
+  .seven-directory-card h3 {
+    font-size: 0.93rem;
+  }
+}
+@media (max-width: 480px) {
+  .seven-directory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seven-directory-page .seven-directory-card {
+    width: min(100%, 560px);
+    margin-inline: auto;
+  }
+  .seven-directory-gallery,
+  .seven-directory-card > .seven-directory-image-link {
+    aspect-ratio: 1.9 / 1;
+  }
+}
