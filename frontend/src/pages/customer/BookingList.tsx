@@ -121,14 +121,14 @@ export function BookingList({
             placeholder={pcm ? 'Hotel, city or reference' : 'Hotel, city or reference'}
           />
         </label>
-        <div className="customer-booking-filters" role="group" aria-label="Filter bookings">
+        <fieldset className="customer-booking-filters" aria-label="Filter bookings"><legend className="sr-only">Filter bookings</legend>
           {(['ALL', 'UPCOMING', 'PAST', 'CANCELLED'] as const).map((value) => (
             <button key={value} type="button" className={filter === value ? 'active' : ''} aria-pressed={filter === value} onClick={() => setFilter(value)}>
               <span>{value === 'ALL' ? 'All' : value === 'UPCOMING' ? 'Upcoming' : value === 'PAST' ? (pcm ? 'Don pass' : 'Past') : 'Cancelled'}</span>
               <span className="customer-booking-filter-count">{counts[value]}</span>
             </button>
           ))}
-        </div>
+        </fieldset>
       </section>
       {!visibleReservations.length ? (
         <EmptyState
