@@ -74,6 +74,7 @@ export function Loading({ inline = false, fullscreen = false, label = 'Loading 7
     >
       <span className="seven-loading-mark" aria-hidden="true">
         <svg className="seven-loading-draw" viewBox="0 0 184 214" focusable="false" aria-hidden="true">
+          <title>7EVEN loading mark</title>
           <path className="seven-loading-draw-first" d="M8 12H174L73.5 204" />
           <path className="seven-loading-draw-second" d="M20 49H132L35.5 204" />
         </svg>
@@ -252,10 +253,16 @@ export function OfferingCard({ offering }: { offering: Offering }) {
             Illustrative listing only. This place is not available to book through 7even.
           </p>
         ) : (
-          <div className="offering-price">
-            <Money minor={offering.priceMinor} />
-            <span>/ {offering.unitLabel}</span>
-          </div>
+          <>
+            <div className="offering-price">
+              <Money minor={offering.priceMinor} />
+              <span>/ {offering.unitLabel}</span>
+            </div>
+            <Link className="btn btn-primary offering-booking-cta" to={to}>
+              {offering.kind === 'STAY' ? 'Check availability' : 'Book now'}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </>
         )}
       </div>
     </article>
