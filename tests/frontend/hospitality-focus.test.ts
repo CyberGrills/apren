@@ -98,8 +98,53 @@ test('public directory renders canonical business profiles separately from booki
   assert.match(directoryRoute, /false AS bookable/);
   assert.match(directoryRoute, /REVIEW_REQUIRED/);
   assert.match(directoryPage, /listing\.kind !== 'STAY'/);
-  assert.match(businessCard, /No published offering is attached to this business yet\. Booking is disabled\./);
+  assert.match(businessCard, /Request through 7EVEN using the button above/);
   assert.match(businessCard, /Property evidence requires review/);
+});
+
+test('business directory cards expose working contact-to-book actions without implying instant 7EVEN inventory', () => {
+  const actions = source('../../frontend/src/pages/public/BusinessBookingActions.tsx');
+  const directory = source('../../frontend/src/lib/nigeriaDirectory.ts');
+  const businessCard = source('../../frontend/src/pages/public/BusinessDirectoryCard.tsx');
+  const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
+  assert.match(actions, /Request booking with 7EVEN/);
+  assert.match(actions, /booking-requests/);
+  assert.doesNotMatch(actions, /WhatsApp to book|Call to book|Email booking request|Book on official website/);
+  assert.match(actions, /idempotencyKey: crypto\.randomUUID\(\)/);
+  assert.match(businessCard, /BusinessBookingActions/);
+  assert.match(listingCard, /BusinessBookingActions/);
+  assert.match(directory, /Merry Spill Hotel and Apartment/);
+  assert.match(directory, /merryspillhotelandapartment@gmail\.com/);
+  assert.match(directory, /\+234 913 080 5610/);
+  assert.match(directory, /Classic Standard Room/);
+  assert.match(directory, /Presidential Apartment/);
+  assert.match(directory, /bookingMode: 'EXTERNAL'/);
+  assert.match(directory, /bookable: true/);
+  assert.match(directory, /galleryImageUrls/);
+  assert.match(directory, /https:\/\/wa\.me\/2349130805610/);
+  assert.match(actions, /saved securely in 7EVEN/);
+  assert.match(listingCard, /Request through 7EVEN/);
+  assert.match(listingCard, /Request this room/);
+  assert.match(listingCard, /note\.roomType/);
+  assert.match(listingCard, /Your request is stored in 7EVEN/);
+  assert.match(directory, /name: 'First Bar'/);
+  assert.match(directory, /kind: 'DINING'/);
+  assert.doesNotMatch(directory, /First Star Hotel|partner-first-star-hotel/);
+});
+
+test('published offering cards have explicit booking CTAs and the loader slowly draws one seasonal 7 mark', () => {
+  const ui = source('../../frontend/src/components/ui.tsx');
+  const loaderStyles = source('../../frontend/src/styles/brand-intro.css');
+  const intro = source('../../frontend/src/components/BrandIntro.tsx');
+  assert.ok(ui.includes('offering-booking-cta'));
+  assert.ok(ui.includes('seven-loading-draw'));
+  assert.ok(ui.includes('<Brand compact />'));
+  assert.equal(ui.includes('seven-loading-stack'), false);
+  assert.equal(ui.includes('seven-loading-spinner'), false);
+  assert.ok(loaderStyles.includes('seven-logo-trace 5.2s'));
+  assert.ok(loaderStyles.includes('var(--season-accent)'));
+  assert.ok(loaderStyles.includes('prefers-reduced-motion'));
+  assert.ok(intro.includes('window.setTimeout(dismiss, 5600)'));
 });
 
 test('customer wallet, benefits and exchange routes expose existing reward operations', () => {
@@ -169,14 +214,14 @@ test('Google Maps proof of concept is lazy, key-gated, and does not fabricate pr
   assert.match(mapScene, /Property pins will appear only when 7even has verified coordinates/);
   assert.match(mapScene, /does not request your location or change search, booking, or payment state/);
   assert.doesNotMatch(mapScene, /new google\.maps\.Marker/);
-  assert.match(explore, /isStaySearch && <GoogleMapsScene \/>/);
+  assert.doesNotMatch(explore, /GoogleMapsScene/);
 });
 
 
-test('virtual pilot scroll scene is stay-only, pinned, and respects reduced motion', () => {
+test('virtual pilot scene remains dormant on Explore and respects reduced motion when reused', () => {
   const pilot = source('../../frontend/src/components/ScrollPilotScene.tsx');
   const styles = source('../../frontend/src/styles/scroll-pilot-scene.css');
-  assert.match(explore, /isStaySearch && <ScrollPilotScene \/>/);
+  assert.doesNotMatch(explore, /ScrollPilotScene/);
   assert.match(styles, /position: sticky/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
   assert.match(styles, /\.seven-pilot-avatar \{ animation: none !important; \}/);
@@ -329,7 +374,8 @@ test('migration ledger RLS remains restricted to the two existing server roles',
 test('Explore surfaces approved directory profiles and source-backed dining and experience listings without enabling bookings', () => {
   assert.match(explore, /\/directory\?kind=/);
   assert.match(explore, /offering\.businessId === profile\.id/);
-  assert.match(explore, /if \(kind === 'STAY'\) return \[\]/);
+  assert.match(explore, /sevenPartnerDirectoryListings/);
+  assert.match(explore, /const candidates = kind === 'STAY'/);
   assert.match(explore, /listing\.kind !== kind/);
   assert.match(explore, /BusinessDirectoryCard key=\{profile\.id\}/);
   assert.match(explore, /DirectoryListingCard key=\{listing\.id\}/);
@@ -338,8 +384,8 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   const listingCard = source('../../frontend/src/pages/public/DirectoryListingCard.tsx');
   assert.match(businessCard, /Directory only/);
   assert.match(businessCard, /Property evidence requires review/);
-  assert.match(businessCard, /Booking is disabled/);
-  assert.match(listingCard, /Not bookable or payable through 7even yet/);
+  assert.match(businessCard, /Request through 7EVEN using the button above/);
+  assert.match(listingCard, /Request through 7EVEN/);
 });
 
 test('payment submission uses a synchronous ref lock to prevent rapid duplicate checkout requests', () => {
@@ -361,6 +407,21 @@ test('hotel booking room count matches the stay quote API maximum', () => {
   assert.match(stayBooking, /rooms: z\.number\(\)\.int\(\)\.min\(1\)\.max\(20\)/);
 });
 
+
+test('directory booking requests persist, remain separate from reservations, and are visible to customers and platform operations', () => {
+  const migration = source('../../database/migrations/052_booking_requests.sql');
+  const routes = source('../../backend/platform/src/bookingRequests.ts');
+  const account = source('../../frontend/src/pages/customer/AccountPage.tsx');
+  const admin = source('../../frontend/src/pages/workspace/AdminBookingRequests.tsx');
+  assert.match(migration, /CREATE TABLE seven\.booking_requests/);
+  assert.match(migration, /Persisted customer booking enquiries\. These are not reservations, inventory holds, payment intents, or confirmed bookings/);
+  assert.match(routes, /INSERT INTO seven\.booking_requests/);
+  assert.match(routes, /api\/me\/booking-requests/);
+  assert.match(routes, /api\/admin\/booking-requests/);
+  assert.match(routes, /booking_request\.submitted/);
+  assert.match(account, /Your booking requests/);
+  assert.match(admin, /Accepting a request here does not create a reservation/);
+});
 
 test('customer bookings support mobile search and lifecycle filters without hiding reservation actions', () => {
   const bookings = source('../../frontend/src/pages/customer/BookingList.tsx');
