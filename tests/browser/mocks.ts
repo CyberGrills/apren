@@ -40,6 +40,7 @@ export async function installApiMocks(page: Page, role: 'CUSTOMER' | 'BUSINESS_O
     if (path === '/auth/social/accounts') return route.fulfill({ json: { data: { accounts: [] } } });
     if (path === '/me/booking-requests') return route.fulfill({ json: { data: [] } });
     if (path === '/me/overview') return route.fulfill({ json: { data: { reservations: [], notifications: [], points: { balance: 0, available: 0, reserved: 0, shortfall: 0, entries: [] }, benefits: [], trades: [] } } });
+    if (path === '/me/booking-requests') return route.fulfill({ json: { data: [] } });
     if (path === '/rewards') return route.fulfill({ json: { data: [] } });
     if (path === '/me/avatar') return route.fulfill({ json: { data: { imageUrl: null } } });
     if (path === '/me/avatar/upload-intents') return route.fulfill({ status: 201, json: { data: { mediaId: 'avatar-upload-test', uploadUrl: 'https://storage.test/avatar?token=signed-upload-token', requiredHeaders: { 'Content-Type': 'image/png' } } } });
