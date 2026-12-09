@@ -124,6 +124,9 @@
 }
 .customer-booking-filters {
   display: flex;
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
   gap: 0.45rem;
   min-width: 0;
   overflow-x: auto;
