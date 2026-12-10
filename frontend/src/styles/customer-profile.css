@@ -1,0 +1,354 @@
+/* Customer profile layout overrides.
+   This stylesheet loads after the shared responsive layer so legacy account
+   styles cannot reintroduce the old divider and indentation on stacked cards. */
+.customer-profile {
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
+  gap: clamp(1rem, 2.5vw, 2.25rem);
+  align-items: start;
+}
+
+.customer-profile-editor,
+.customer-profile-account {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: clamp(1rem, 2.5vw, 2rem);
+}
+
+.customer-profile-account {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  border-left: 1px solid var(--line);
+}
+
+.customer-profile-intro {
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.customer-profile-intro > div:last-child {
+  min-width: 0;
+}
+
+.customer-profile-intro h2,
+.customer-profile-account h2 {
+  overflow-wrap: anywhere;
+}
+
+.customer-profile-section,
+.customer-profile-fields {
+  width: 100%;
+  min-width: 0;
+}
+
+.customer-profile-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.customer-profile-fields > *,
+.customer-profile-save-row > * {
+  min-width: 0;
+}
+
+.customer-profile-fields > .field {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.customer-profile-fields .field-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.customer-profile-save-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.customer-profile-save-row > .btn {
+  min-height: 44px;
+}
+
+.customer-profile-save-row > .text-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.customer-profile-account > .btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+@media (max-width: 860px) {
+  .customer-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .customer-profile-account {
+    order: 2;
+    border: 1px solid var(--line);
+    padding: clamp(1rem, 3vw, 1.5rem);
+  }
+}
+
+@media (max-width: 520px) {
+  .customer-profile-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .customer-profile-editor,
+  .customer-profile-account {
+    padding: 1rem;
+  }
+
+  .customer-profile-intro {
+    gap: 0.8rem;
+  }
+
+  .customer-profile-avatar {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  .customer-profile-intro h2,
+  .customer-profile-account h2 {
+    font-size: clamp(1.5rem, 7vw, 1.8rem);
+  }
+
+  .customer-profile-save-row {
+    align-items: stretch;
+  }
+
+  .customer-profile-save-row > .btn,
+  .customer-profile-save-row > .text-button {
+    justify-content: center;
+  }
+}
+
+/* iOS date controls can retain an intrinsic width larger than their grid cell.
+   Constrain both the field and the native control to the available content box. */
+.customer-profile-fields input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: 46px;
+  min-block-size: 46px;
+  padding: 0.8rem 0.9rem;
+  font: inherit;
+  line-height: 1.25;
+}
+
+
+.customer-profile-avatar-wrap {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.customer-profile-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.customer-profile-avatar-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.customer-profile-avatar-action {
+  min-height: 36px;
+  padding: 0.35rem 0.55rem;
+}
+
+.customer-profile-avatar-error {
+  max-width: 12rem;
+  margin: 0;
+  color: var(--danger, #a12b24);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.customer-profile-fields .field,
+.customer-profile-fields .field-input,
+.customer-profile-fields input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.customer-profile-fields input[type="date"]::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+
+.customer-profile-fields input[type="date"]::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 0;
+}
+
+/* Polished profile presentation: keep the photo truly circular and give
+   the account sections a consistent, calm card layout across screen sizes. */
+.customer-profile-editor,
+.customer-profile-account {
+  border-radius: 1.1rem;
+  background: var(--surface);
+}
+
+.customer-profile-account {
+  border-left: 1px solid var(--line);
+}
+
+.customer-profile-intro {
+  align-items: center;
+  gap: clamp(1rem, 2vw, 1.4rem);
+}
+
+.customer-profile-avatar-wrap {
+  justify-items: center;
+  align-items: center;
+  gap: 0.55rem;
+  width: 6.25rem;
+  flex: 0 0 6.25rem;
+}
+
+.customer-profile-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.25rem;
+  height: 5.25rem;
+  flex: 0 0 5.25rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  outline: 1px solid var(--line);
+  background: var(--surface-subtle);
+  line-height: 1;
+}
+
+.customer-profile-avatar-image {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center;
+}
+
+.customer-profile-avatar-action {
+  max-width: 100%;
+  min-height: 40px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.customer-profile-avatar-action:focus-visible,
+.customer-profile-save-row .btn:focus-visible,
+.customer-profile-account .btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.customer-profile-section + .customer-profile-section {
+  margin-top: 0.15rem;
+}
+
+.customer-profile-section > .public-eyebrow {
+  display: inline-block;
+  margin-bottom: 0.15rem;
+}
+
+.customer-profile-account {
+  gap: 1.1rem;
+}
+
+.customer-profile-account > .public-eyebrow {
+  margin-bottom: 0.1rem;
+}
+
+@media (max-width: 860px) {
+  .customer-profile-account {
+    border-left: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 520px) {
+  .customer-profile-intro {
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .customer-profile-avatar-wrap {
+    width: 5.25rem;
+    flex-basis: 5.25rem;
+  }
+
+  .customer-profile-avatar {
+    width: 4.5rem;
+    height: 4.5rem;
+    flex-basis: 4.5rem;
+  }
+
+  .customer-profile-avatar-action {
+    min-height: 36px;
+    font-size: 0.75rem;
+  }
+
+  .customer-profile-intro h2,
+  .customer-profile-account h2 {
+    margin-block: 0.25rem 0.4rem;
+    line-height: 1.12;
+  }
+
+  .customer-profile-section {
+    padding-block: 1.15rem 1.35rem;
+  }
+
+  .customer-profile-save-row {
+    gap: 0.65rem;
+  }
+
+  .customer-profile-save-row > .btn,
+  .customer-profile-save-row > .text-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .customer-profile-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customer-profile-avatar-wrap {
+    width: auto;
+    flex-basis: auto;
+    justify-items: start;
+    align-items: flex-start;
+  }
+}
+

@@ -28,13 +28,46 @@ export interface DirectoryListing {
   imageSourceUrl: string;
   sourceName: string;
   sourceUrl: string;
+  sourceCheckedAt?: string | null;
   status: 'DIRECTORY_ONLY';
-  bookable: false;
+  bookable: boolean;
+  bookingMode?: 'EXTERNAL' | 'SEVEN';
+  bookingActionLabel?: string;
   officialBookingUrl?: string;
+  officialRoomsUrl?: string;
+  galleryImageUrls?: string[];
   contactPhone?: string;
+  contactWhatsapp?: string;
   contactEmail?: string;
+  websiteContactEmail?: string;
+  websiteUrl?: string;
   externalListings?: { label: string; url: string }[];
-  publishedRateNotes?: { roomType: string; rate: string; source: string; url: string }[];
+  publishedRateNotes?: { roomType: string; rate: string; source: string; url: string; description?: string }[];
+  facilityHighlights?: string[];
+  mission?: string;
+  vision?: string;
+}
+
+const directorySourceMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
+
+/** Directory-source age is informational; it is not an inventory or rate freshness guarantee. */
+export function getDirectorySourceFreshness(
+  sourceCheckedAt: string | null | undefined,
+  now = Date.now(),
+): { label: string; stale: boolean } {
+  if (!sourceCheckedAt) return { label: 'Source check date not recorded', stale: true };
+  const timestamp = Date.parse(sourceCheckedAt);
+  if (!Number.isFinite(timestamp) || timestamp > now)
+    return { label: 'Source check date unavailable', stale: true };
+  const checkedDate = new Intl.DateTimeFormat('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(timestamp));
+  return {
+    label: 'Source last checked ' + checkedDate,
+    stale: now - timestamp > directorySourceMaxAgeMs,
+  };
 }
 
 const hotelDirectory = (slug: string) => `https://hotels.ng/hotels-in-${slug}`;
@@ -659,6 +692,77 @@ export const sourcedDirectoryListings: DirectoryListing[] = [
     imageSourceUrl: 'https://services.gov.ng/visit-nigeria',
     sourceName: 'Visit Nigeria — services.gov.ng',
     sourceUrl: 'https://services.gov.ng/visit-nigeria',
+    status: 'DIRECTORY_ONLY',
+    bookable: false,
+  },
+];
+
+export const sevenPartnerDirectoryListings: DirectoryListing[] = [
+  {
+    id: 'partner-merry-spill-hotel',
+    kind: 'STAY',
+    name: 'Merry Spill Hotel and Apartment',
+    state: 'Akwa Ibom',
+    city: 'Uyo',
+    area: 'Osong Ama Estate Road',
+    address: '33 Samuel Effanga Crescent, Osong Ama Estate Road, Uyo 520102, Akwa Ibom State, Nigeria',
+    description: 'Merry Spill Hotel & Apartment combines contemporary design, modern comfort, quality service, and a welcoming atmosphere for business trips, leisure stays, romantic getaways, and special occasions. Guests can enquire about accommodation, dining, entertainment, and event spaces. The hotel presents its promise as exceptional comfort, genuine hospitality, and memorable experiences.',
+    facilityHighlights: ['Hotel rooms and apartments', 'Dining and restaurant', 'Lounge', 'Rooftop space', 'Swimming pool', 'Events and conferences'],
+    mission: 'To provide every guest with a seamless and memorable stay through comfortable accommodation, quality dining, modern facilities, and exceptional hospitality, while creating an environment where every guest feels valued, relaxed, and at home.',
+    vision: 'To be a leading hospitality destination in Akwa Ibom, renowned for exceptional comfort, refined experiences, and warm, memorable service.',
+    imageUrl: 'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.14.34-rsrdo0u3zv43buqor1jr6g0pazn7x7wun3e204p0yq.jpeg',
+    galleryImageUrls: [
+      'https://merryspillhotel.com/wp-content/uploads/2026/08/Sta.png',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.14.34-rsrdo0u3zv43buqor1jr6g0pazn7x7wun3e204p0yq.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.23.30-rsrjzwtgxv2q4fpy1jrjoxru20eu3gm3b1byn6swf6.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.16.35-rsrjwgqrvqcvjwq6624sjt2zn5edvexitz7vanwv8i.jpeg',
+      'https://merryspillhotel.com/wp-content/uploads/elementor/thumbs/WhatsApp-Image-2026-08-27-at-09.21.02-rsrk126dakncba1vc1n4qnc46yqzi56a4q1brd3kte.jpeg',
+    ],
+    imageSourceName: 'Merry Spill official property gallery',
+    imageSourceUrl: 'https://merryspillhotel.com/gallery/',
+    sourceName: 'Merry Spill official website',
+    sourceUrl: 'https://merryspillhotel.com/',
+    sourceCheckedAt: '2026-11-30T00:00:00.000Z',
+    status: 'DIRECTORY_ONLY',
+    bookable: true,
+    bookingMode: 'EXTERNAL',
+    bookingActionLabel: 'Book with Merry Spill',
+    contactPhone: '+234 913 080 5610',
+    contactWhatsapp: '+234 913 080 5610',
+    contactEmail: 'merryspillhotelandapartment@gmail.com',
+    websiteContactEmail: 'info@merryspillhotel.com',
+    websiteUrl: 'https://merryspillhotel.com/',
+    officialBookingUrl: 'https://wa.me/2349130805610?text=Hello%20Merry%20Spill%2C%20I%20found%20your%20hotel%20on%207EVEN.%20Please%20help%20me%20book%20a%20room.%20My%20check-in%20date%2C%20check-out%20date%2C%20room%20type%20and%20number%20of%20guests%20are%3A',
+    officialRoomsUrl: 'https://merryspillhotel.com/rooms__apartments/',
+    externalListings: [
+      { label: 'About the hotel', url: 'https://merryspillhotel.com/about/' },
+      { label: 'Facilities and experiences', url: 'https://merryspillhotel.com/facilities/' },
+      { label: 'Contact and directions', url: 'https://merryspillhotel.com/contact/' },
+    ],
+    publishedRateNotes: [
+      { roomType: 'Classic Standard Room', rate: '₦50,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Stylish comfort, generous space, modern amenities, and a relaxing atmosphere for a restful stay.' },
+      { roomType: 'Deluxe Signature Room', rate: '₦55,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Spacious living, elegant interiors, premium amenities, and comfort for a memorable stay.' },
+      { roomType: 'Premium Deluxe Room', rate: '₦70,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'A beautifully appointed room with modern conveniences, stylish surroundings, and everyday comfort.' },
+      { roomType: 'Executive Deluxe Room', rate: '₦100,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Refined comfort, tasteful interiors, essential amenities, and a peaceful setting for business or leisure.' },
+      { roomType: 'Luxury Studio Apartment', rate: '₦150,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Stylish comfort, generous space, modern amenities, and a relaxing atmosphere for extended stays or private getaways.' },
+      { roomType: 'Presidential Apartment', rate: '₦200,000', source: 'Merry Spill official website', url: 'https://merryspillhotel.com/rooms__apartments/', description: 'Spacious living, elegant interiors, premium amenities, and exceptional comfort for an elevated stay.' },
+    ],
+  },
+  {
+    id: 'partner-first-bar',
+    kind: 'DINING',
+    name: 'First Bar',
+    state: 'Akwa Ibom',
+    city: 'Uyo',
+    area: 'Uyo',
+    address: '',
+    description: 'Partner-provided bar profile. Dining setup photographs have been supplied and are awaiting secure gallery upload. Venue details and current operating information require confirmation.',
+    imageUrl: '',
+    imageSourceName: 'First Bar partner-supplied photos',
+    imageSourceUrl: '',
+    sourceName: '7EVEN partner-provided details',
+    sourceUrl: '',
+    sourceCheckedAt: '2026-11-29T00:00:00.000Z',
     status: 'DIRECTORY_ONLY',
     bookable: false,
   },

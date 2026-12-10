@@ -413,6 +413,30 @@ export function HomePage() {
           <SeasonalCampaignBanner />
         </Reveal>
 
+        <section className="christmas-home-feature" aria-labelledby="christmas-home-title">
+          <div className="public-container christmas-home-feature-inner">
+            <div className="christmas-home-copy">
+              <p className="public-eyebrow">Uyo · 30 November 2026 – 1 January 2027</p>
+              <h2 id="christmas-home-title">Christmas, unplugged. <em>Akwa Ibom, in full colour.</em></h2>
+              <p>Discover 33 festive days of food, culture, music and heritage at Unity Park. Explore the programme, plan your visit and find places to stay or eat around Uyo.</p>
+              <div className="christmas-home-actions">
+                <Link className="btn btn-primary" to="/experiences/christmas-unplugged">Explore the festival <ArrowRight size={16} aria-hidden="true" /></Link>
+                <a className="btn btn-secondary" href="https://ibomfest.akwaibomstate.gov.ng/schedule" target="_blank" rel="noopener noreferrer">View official programme</a>
+              </div>
+              <p className="christmas-home-note">Festival information is provided by the organisers. 7EVEN is an independent discovery platform and is not presented as an official festival partner.</p>
+            </div>
+            <figure className="christmas-home-artwork">
+              <img
+                src="https://ibomfest.akwaibomstate.gov.ng/__l5e/assets-v1/111485d1-e94f-48d5-b3b9-48dc9503935e/ibom-christmas-logo.png"
+                alt="Official Ibom Christmas Unplugged 4.0 festival artwork"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>Official festival artwork · <a href="https://ibomfest.akwaibomstate.gov.ng/media" target="_blank" rel="noopener noreferrer">Ibom Christmas Unplugged Media Centre</a></figcaption>
+            </figure>
+          </div>
+        </section>
+
         <Section tone="soft" id="eat" labelledBy="eat-title">
           <div className="home-split">
             <Reveal>

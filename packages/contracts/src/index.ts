@@ -23,10 +23,10 @@ export type PaymentStatus =
   | 'REFUNDED'
   | 'REVIEW_REQUIRED';
 export type SettlementStatus = 'UNSETTLED' | 'PENDING' | 'SETTLED' | 'FLAGGED' | 'UNKNOWN';
-export type BusinessStatus = 'PENDING' | 'APPROVED' | 'SUSPENDED';
+export type BusinessStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type BenefitStatus = 'AVAILABLE' | 'LOCKED' | 'CONSUMED' | 'EXPIRED' | 'REVOKED';
 export type TradeStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED';
-export type PaymentProviderId = 'flutterwave' | 'paystack' | 'crypto';
+export type PaymentProviderId = 'flutterwave' | 'paystack' | 'opay' | 'crypto';
 export type PaymentMethod = 'FIAT' | 'USDC_BASE';
 export type PaymentExecutionMode = 'mock' | PaymentProviderId;
 
@@ -198,21 +198,21 @@ export const businessVerificationInput = z.strictObject({
   inventoryFreshnessHours: z.int().min(1).max(168),
 });
 export const businessStatusInput = z.strictObject({
-  status: z.enum(['APPROVED', 'SUSPENDED']),
+  status: z.enum(['APPROVED', 'REJECTED', 'SUSPENDED']),
   reason: z.string().trim().min(3).max(500),
   verification: businessVerificationInput.optional(),
 });
 export const subaccountInput = z
   .strictObject({
-    provider: z.enum(['flutterwave', 'paystack']).default('flutterwave'),
+    provider: z.enum(['flutterwave', 'paystack', 'opay']).default('flutterwave'),
     subaccountCode: z
       .string()
-      .regex(/^(RS_|ACCT_)[A-Za-z0-9_]+$/)
+      .regex(/^(?:(RS_|ACCT_)[A-Za-z0-9_]+|\d{8,20})$/)
       .max(100),
     accountLabel: z.string().trim().min(3).max(100),
   })
   .superRefine((value, context) => {
-    if (!value.subaccountCode.startsWith(value.provider === 'paystack' ? 'ACCT_' : 'RS_'))
+    if (value.provider === 'opay' ? !/^\d{8,20}$/.test(value.subaccountCode) : !value.subaccountCode.startsWith(value.provider === 'paystack' ? 'ACCT_' : 'RS_'))
       context.addIssue({
         code: 'custom',
         path: ['subaccountCode'],
@@ -371,6 +371,35 @@ export interface Quote {
   expiresAt: string;
   policyVersion: number;
 }
+export interface StayReservationTerms {
+  roomType: {
+    id: string;
+    name?: string;
+    maxOccupancy: number;
+    bedConfiguration: string;
+  };
+  ratePlan: {
+    id: string;
+    code: string;
+    name: string;
+    currencyCode: string;
+    mealPlan: string;
+    refundable: boolean | null;
+    cancellationPolicy: string;
+    revision: number;
+  };
+  nightlyBreakdown: Array<{
+    date: string;
+    amountMinor: string;
+    quantity: number;
+    lineTotalMinor: string;
+  }>;
+  cancellationPolicySnapshot: {
+    refundable: boolean | null;
+    policy: string;
+    cancellationHours: number;
+  };
+}
 export interface Reservation {
   id: string;
   reference: string;
@@ -391,6 +420,7 @@ export interface Reservation {
   paymentStatus: PaymentStatus;
   settlementStatus: SettlementStatus;
   price: PriceBreakdown;
+  stayTerms: StayReservationTerms | null;
   holdExpiresAt: string | null;
   revision: number;
   createdAt: string;
@@ -457,7 +487,7 @@ export interface Checkout {
   method?: PaymentMethod;
 }
 export interface PaymentOptions {
-  fiat: { provider: 'flutterwave' | 'paystack'; available: boolean; reason: string | null };
+  fiat: { provider: 'flutterwave' | 'paystack' | 'opay'; available: boolean; reason: string | null; sandbox: boolean };
   crypto: {
     available: boolean;
     reason: string | null;

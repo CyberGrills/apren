@@ -18,6 +18,7 @@ import type {
 } from '@7even/contracts';
 import { one, rows, fail } from './db.ts';
 import type { Connection } from './db.ts';
+import { inventoryFreshnessSql } from './inventoryFreshness.ts';
 
 export const sid = (code: string): string =>
   `(SELECT workflow_state_id FROM seven.workflow_states WHERE workflow_state_code='${code}')`;
@@ -244,12 +245,7 @@ export async function offeringProjection(
            AND (
              s.sector_code <> 'STAY'
              OR b.details->>'isSample'='true'
-             OR (
-               b.details #>> '{verificationReview,checklistVersion}'='1'
-               AND w.inventory_confirmed_at > now() - (
-                 COALESCE((b.details #>> '{verificationReview,inventoryFreshnessHours}')::int, 0) * interval '1 hour'
-               )
-             )
+             OR ${inventoryFreshnessSql('w', 'b', true)}
            )
          ORDER BY w.starts_at LIMIT 500`
       : options.upcomingInventoryOnly
@@ -321,12 +317,7 @@ export async function offeringProjections(
              AND (
                s.sector_code <> 'STAY'
                OR b.details->>'isSample'='true'
-               OR (
-                 b.details #>> '{verificationReview,checklistVersion}'='1'
-                 AND w.inventory_confirmed_at > now() - (
-                   COALESCE((b.details #>> '{verificationReview,inventoryFreshnessHours}')::int, 0) * interval '1 hour'
-                 )
-               )
+               OR ${inventoryFreshnessSql('w', 'b', true)}
              )
          ) ranked WHERE projection_rank <= 500 ORDER BY offering_id, starts_at`
       : `SELECT * FROM (
@@ -433,6 +424,18 @@ export async function reservationRow(db: Connection, r: QueryResultRow): Promise
     paymentStatus: r.payment_code,
     settlementStatus: payment?.settlementStatus ?? 'UNSETTLED',
     price: r.amounts,
+    stayTerms: r.terms_snapshot.kind === 'STAY' && r.terms_snapshot.roomType && r.terms_snapshot.ratePlan
+      ? {
+          roomType: r.terms_snapshot.roomType,
+          ratePlan: r.terms_snapshot.ratePlan,
+          nightlyBreakdown: r.terms_snapshot.nightlyBreakdown ?? [],
+          cancellationPolicySnapshot: r.terms_snapshot.cancellationPolicySnapshot ?? {
+            refundable: r.terms_snapshot.ratePlan.refundable ?? null,
+            policy: r.terms_snapshot.ratePlan.cancellationPolicy ?? '',
+            cancellationHours: Number(r.terms_snapshot.cancellationHours ?? 24),
+          },
+        }
+      : null,
     holdExpiresAt: r.state_code === 'HELD' ? iso(r.expires_at) : null,
     revision: r.revision,
     createdAt: iso(r.created_at),
@@ -676,7 +679,15 @@ export async function metrics(
     `SELECT coalesce(sum(w.capacity-w.allocated_count),0) AS total FROM seven.inventory_windows w JOIN seven.offerings o USING(offering_id) WHERE ends_at>now() ${businessId ? 'AND business_id=$1' : ''} ${venueIds ? 'AND o.venue_id=ANY($2::uuid[])' : ''}`,
     parameters,
   );
-  const paid = reservations.filter((r) => r.payment_code === 'PAID');
+  const sandboxReservations = await rows<{ reservation_id: string }>(
+    db,
+    "SELECT DISTINCT reservation_id FROM seven.payment_attempts WHERE provider_details->>'sandboxTest'='true' AND reservation_id=ANY($1::uuid[])",
+    [reservations.map((r) => r.reservation_id)],
+  );
+  const sandboxReservationIds = new Set(sandboxReservations.map((r) => r.reservation_id));
+  const paid = reservations.filter(
+    (r) => r.payment_code === 'PAID' && !sandboxReservationIds.has(r.reservation_id),
+  );
   const issued = await one(
     db,
     "SELECT coalesce(sum(p.points),0) AS total FROM seven.points_postings p JOIN seven.points_journals j USING(points_journal_id) WHERE p.points>0 AND p.account_code LIKE 'customer:%' AND j.source_reference=ANY($1::varchar[])",

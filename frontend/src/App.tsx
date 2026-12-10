@@ -1,5 +1,5 @@
 import type { Role } from '@7even/contracts';
-import { Component, lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -29,6 +29,7 @@ const AuthPage = lazy(() => import('./pages/public/AuthPage.tsx').then((module) 
 const BusinessApplicationPage = lazy(() => import('./pages/public/BusinessApplicationPage.tsx').then((module) => ({ default: module.BusinessApplicationPage })));
 const DirectoryPage = lazy(() => import('./pages/public/DirectoryPage.tsx').then((module) => ({ default: module.DirectoryPage })));
 const ExplorePage = lazy(() => import('./pages/public/ExplorePage.tsx').then((module) => ({ default: module.ExplorePage })));
+const ChristmasUnpluggedPage = lazy(() => import('./pages/public/ChristmasUnpluggedPage.tsx').then((module) => ({ default: module.ChristmasUnpluggedPage })));
 const ArtCulturePage = lazy(() => import('./pages/public/ArtCulturePage.tsx').then((module) => ({ default: module.ArtCulturePage })));
 const HomePage = lazy(() => import('./pages/public/HomePage.tsx').then((module) => ({ default: module.HomePage })));
 const CreatorStudioPage = lazy(() => import('./pages/public/CreatorStudioPage.tsx').then((module) => ({ default: module.CreatorStudioPage })));
@@ -51,7 +52,7 @@ function Protected({ roles }: { roles?: Role[] }) {
   if (loading)
     return (
       <main className="permission-screen" id="main-content">
-        <Loading />
+        <Loading fullscreen />
       </main>
     );
   if (error)
@@ -71,7 +72,7 @@ function Protected({ roles }: { roles?: Role[] }) {
   if (!user)
     return (
       <Navigate
-        to={`${loginPathForWorkspace(roles)}?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
+        to={`${loginPathForWorkspace(roles)}?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
         replace
       />
     );
@@ -107,39 +108,16 @@ function ScrollPosition() {
   return null;
 }
 function FatalFailure() {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    if (open) ref.current?.showModal();
-  }, [open]);
   return (
     <main className="permission-screen" id="main-content">
-      <PageHeader title="Find your way back." />
-      <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
-        Reload 7even
-      </button>
-      {open && (
-        <dialog
-          ref={ref}
-          className="feedback-popup feedback-error"
-          aria-labelledby="fatal-heading"
-          onCancel={(event) => {
-            event.preventDefault();
-            setOpen(false);
-          }}
-        >
-          <h2 id="fatal-heading">Something interrupted this page.</h2>
-          <p>Please reload and try again. Your confirmed records are kept on the server.</p>
-          <div className="feedback-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
-              Close
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
-              Reload 7even
-            </button>
-          </div>
-        </dialog>
-      )}
+      <PageHeader title="We hit a page error." />
+      <section className="panel" role="alert" aria-live="assertive">
+        <h2>Something interrupted this page.</h2>
+        <p>Please reload and try again. Your confirmed records are kept on the server.</p>
+        <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
+          Reload 7even
+        </button>
+      </section>
     </main>
   );
 }
@@ -220,7 +198,7 @@ export function App() {
             <ScrollPosition />
             <OfflineStatusBar />
             <div className="apren-watermark" aria-hidden="true" />
-            <Suspense fallback={<main className="permission-screen" id="main-content"><Loading /></main>}>
+            <Suspense fallback={<main className="permission-screen" id="main-content"><Loading fullscreen /></main>}>
               <Routes>
               <Route path="/" element={<HomePage />} />
               {import.meta.env.PROD ? (
@@ -239,6 +217,7 @@ export function App() {
               <Route path="/install" element={<InstallAppPage />} />
               <Route path="/offline" element={<OfflinePage />} />
               <Route path="/explore" element={<ExplorePage />} />
+              <Route path="/experiences/christmas-unplugged" element={<ChristmasUnpluggedPage />} />
               <Route path="/campus-connect/art-culture" element={<ArtCulturePage />} />
               <Route path="/creators/:slug" element={<CreatorPublicPage />} />
               <Route path="/directory" element={<DirectoryPage />} />
@@ -257,9 +236,10 @@ export function App() {
                 <Route path="/app/security" element={<PasswordPage />} />
                 <Route path="/business/apply" element={<BusinessApplicationPage />} />
                 <Route path="/app/bookings" element={<AccountPage tab="bookings" />} />
-                <Route path="/app/points" element={<Navigate to="/app/bookings" replace />} />
-                <Route path="/app/benefits" element={<Navigate to="/app/bookings" replace />} />
-                <Route path="/app/exchange" element={<Navigate to="/app/bookings" replace />} />
+                <Route path="/app/points" element={<AccountPage tab="wallet" />} />
+                <Route path="/app/wallet" element={<AccountPage tab="wallet" />} />
+                <Route path="/app/benefits" element={<AccountPage tab="benefits" />} />
+                <Route path="/app/exchange" element={<AccountPage tab="exchange" />} />
                 <Route path="/app/profile" element={<AccountPage tab="profile" />} />
                 <Route path="/app/activity" element={<AccountPage tab="activity" />} />
                 <Route path="/checkout/test/:paymentId" element={<TestCheckoutPage />} />
@@ -271,7 +251,7 @@ export function App() {
                   <Route index element={<BusinessPage />} />
                   <Route path="venues" element={<VenuesPage />} />
                   {(
-                    ['reservations', 'offerings', 'photos', 'demand', 'rewards', 'team', 'settings'] as const
+                    ['reservations', 'requests', 'offerings', 'photos', 'demand', 'rewards', 'team', 'settings', 'notifications'] as const
                   ).map((tab) => (
                     <Route path={tab} element={<BusinessPage tab={tab} />} key={tab} />
                   ))}
@@ -288,7 +268,7 @@ export function App() {
                   <Route path="inventory" element={<AdminInventoryPage />} />
                   <Route path="media" element={<AdminBusinessMedia />} />
                   <Route path="operations" element={<OperationsPage />} />
-                  {(['businesses', 'payments', 'reservations', 'policy', 'audit'] as const).map((tab) => (
+                  {(['businesses', 'payments', 'reservations', 'requests', 'policy', 'audit'] as const).map((tab) => (
                     <Route path={tab} element={<AdminPage tab={tab} />} key={tab} />
                   ))}
                 </Route>

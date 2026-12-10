@@ -122,6 +122,26 @@ export async function createQuote(
     return fail(409, 'CAPACITY_CHANGED', 'Choose an available service date or sitting.');
   if (selected.some((w) => w.remaining < input.quantity || new Date(w.endAt) <= new Date()))
     return fail(409, 'CAPACITY_CHANGED', 'There is not enough availability for this request.');
+  if (offer.kind === 'STAY') {
+    const review = business.details.verificationReview as
+      | { inventoryFreshnessHours?: unknown }
+      | undefined;
+    const manualFreshnessHours = typeof review?.inventoryFreshnessHours === 'number'
+      ? review.inventoryFreshnessHours : 0;
+    const localSample = business.details.isSample === true && !requireVerifiedHotel;
+    const confirmed = await rows(
+      db,
+      `SELECT inventory_window_id
+       FROM seven.inventory_windows
+       WHERE inventory_window_id = ANY($1::uuid[])
+         AND seven.inventory_window_is_fresh(inventory_source,inventory_confirmed_at,$2,$3)
+       ORDER BY inventory_window_id
+       FOR SHARE`,
+      [selected.map((window) => window.id), manualFreshnessHours, localSample],
+    );
+    if (confirmed.length !== selected.length)
+      return fail(409, 'INVENTORY_STALE', 'The hotel inventory source has not confirmed this availability recently. Request an updated quote.');
+  }
   const policy = await one(db, 'SELECT * FROM seven.policies ORDER BY policy_id DESC LIMIT 1');
   const price = quotePrice({
     unitPriceMinor: offer.priceMinor,
@@ -230,16 +250,27 @@ export async function createReservation(
     requireVenue(actor, offer.venueId);
   }
   for (const windowId of [...quote.inventory_ids].sort()) {
+    const review = business.details.verificationReview as
+      | { inventoryFreshnessHours?: unknown }
+      | undefined;
+    const manualFreshnessHours = typeof review?.inventoryFreshnessHours === 'number'
+      ? review.inventoryFreshnessHours : 0;
+    const localSample = business.details.isSample === true && !requireVerifiedHotel;
     const inventory = await one(
       db,
-      'SELECT * FROM seven.inventory_windows WHERE inventory_window_id=$1 FOR UPDATE',
-      [windowId],
+      `SELECT *,
+         seven.inventory_window_is_fresh(inventory_source,inventory_confirmed_at,$2,$3) AS inventory_fresh
+       FROM seven.inventory_windows
+       WHERE inventory_window_id=$1
+       FOR UPDATE`,
+      [windowId, manualFreshnessHours, localSample],
     );
-    if (offer.kind === 'STAY' && !freshInventoryIds.has(windowId))
+    if (offer.kind === 'STAY' &&
+      (!freshInventoryIds.has(windowId) || inventory?.inventory_fresh !== true))
       return fail(
         409,
         'INVENTORY_STALE',
-        'The hotel has not reconfirmed this room inventory within its freshness window. Request an updated quote.',
+        'The hotel inventory source has not confirmed this availability recently. Request an updated quote.',
       );
     if (
       !inventory ||
@@ -327,6 +358,17 @@ export async function actOnReservation(
     );
   if (input.action !== 'CANCEL' && r.paymentStatus !== 'PAID')
     return fail(409, 'PAYMENT_REQUIRED', 'The provider must confirm payment before this action.');
+  if (input.action === 'FULFILL') {
+    if (offering?.kind === 'STAY' && r.status !== 'CHECKED_IN')
+      return fail(409, 'CHECK_IN_REQUIRED', 'A hotel stay must be checked in before it can be completed.');
+    const serviceWindow = await one<{ ends_at: Date | string }>(
+      db,
+      'SELECT q.ends_at FROM seven.quotes q JOIN seven.reservations r USING(quote_id) WHERE r.reservation_id=$1',
+      [id],
+    );
+    if (!serviceWindow || new Date(serviceWindow.ends_at).getTime() > Date.now())
+      return fail(409, 'SERVICE_NOT_COMPLETED', 'This booking can only be completed after its scheduled service has ended.');
+  }
   const next =
     input.action === 'CHECK_IN'
       ? 'CHECKED_IN'
@@ -339,33 +381,40 @@ export async function actOnReservation(
     [id, next],
   );
   if (next === 'FULFILLED') {
-    const quote = await one(
+    const sandboxPayment = await one(
       db,
-      'SELECT terms_snapshot FROM seven.quotes q JOIN seven.reservations r USING(quote_id) WHERE r.reservation_id=$1',
+      "SELECT payment_attempt_id FROM seven.payment_attempts WHERE reservation_id=$1 AND provider_details->>'sandboxTest'='true' LIMIT 1",
       [id],
     );
-    const policy = await one(db, 'SELECT * FROM seven.policies WHERE policy_id=$1', [
-      quote?.terms_snapshot.policyVersion,
-    ]);
-    if (!policy) return fail(409, 'POLICY_MISSING', 'The accepted earning policy is unavailable.');
-    const points = earnPoints(
-      r.price.serviceMinor,
-      String(policy?.earn_spend_minor ?? '100000'),
-      Number(policy?.earn_points ?? 10),
-    );
-    await db.query('SELECT user_id FROM seven.users WHERE user_id=$1 FOR UPDATE', [r.customerId]);
-    await pointsJournal(db, `earn:${id}`, `Completed visit: ${r.title}`, [
-      { account: `customer:${r.customerId}`, amount: points },
-      { account: 'issuer', amount: -points },
-    ]);
-    await observation(db, r.businessId, r.offeringId, 'FULFILLED', `fulfilled:${id}`);
-    await notify(
-      db,
-      r.customerId,
-      'Thanks for visiting',
-      `Your completed visit earned ${points} points.`,
-      '/app/points',
-    );
+    if (!sandboxPayment) {
+      const quote = await one(
+        db,
+        'SELECT terms_snapshot FROM seven.quotes q JOIN seven.reservations r USING(quote_id) WHERE r.reservation_id=$1',
+        [id],
+      );
+      const policy = await one(db, 'SELECT * FROM seven.policies WHERE policy_id=$1', [
+        quote?.terms_snapshot.policyVersion,
+      ]);
+      if (!policy) return fail(409, 'POLICY_MISSING', 'The accepted earning policy is unavailable.');
+      const points = earnPoints(
+        r.price.serviceMinor,
+        String(policy?.earn_spend_minor ?? '100000'),
+        Number(policy?.earn_points ?? 10),
+      );
+      await db.query('SELECT user_id FROM seven.users WHERE user_id=$1 FOR UPDATE', [r.customerId]);
+      await pointsJournal(db, `earn:${id}`, `Completed visit: ${r.title}`, [
+        { account: `customer:${r.customerId}`, amount: points },
+        { account: 'issuer', amount: -points },
+      ]);
+      await observation(db, r.businessId, r.offeringId, 'FULFILLED', `fulfilled:${id}`);
+      await notify(
+        db,
+        r.customerId,
+        'Thanks for visiting',
+        `Your completed visit earned ${points} points.`,
+        '/app/points',
+      );
+    }
   }
   if (next === 'CANCELLED')
     await observation(db, r.businessId, r.offeringId, 'CANCELLED', `cancelled:${id}`);

@@ -4,7 +4,6 @@ import { Fingerprint } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSession } from '../context/SessionContext.tsx';
 import { api } from '../lib/api.ts';
-import { useFeedback } from './ui.tsx';
 
 export interface AuthenticationMethods {
   google: { enabled: boolean };
@@ -69,7 +68,11 @@ export function socialErrorMessage(code: string) {
     return 'This account is not available. Contact 7even support.';
   if (code === 'cancelled')
     return 'Sign-in was cancelled. You can try again or use your email and password.';
-  return 'We could not complete that sign-in. Please try again or use your email and password.';
+  if (code === 'state_invalid')
+    return 'Google could not verify this sign-in attempt in the current browser. Start again from the 7EVEN sign-in page and complete the flow in the same browser.';
+  if (code === 'failed')
+    return 'Google sign-in could not be completed. Start a fresh attempt. If this email already has a 7EVEN account, sign in with that account first, then connect Google from your profile.';
+  return 'We could not complete that sign-in. Please start again or use your email and password.';
 }
 
 export function AuthenticationOptions({
@@ -88,29 +91,31 @@ export function AuthenticationOptions({
   onAuthenticated(): void;
 }) {
   const { completeLogin } = useSession();
-  const { showError } = useFeedback();
   const [methods, setMethods] = useState<AuthenticationMethods | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const supported = browserSupportsWebAuthn() && window.isSecureContext;
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision explicitly retries the availability request.
   useEffect(() => {
     const controller = new AbortController();
     setUnavailable(false);
+    setInlineError(null);
     void api<AuthenticationMethods>('/auth/methods', { signal: controller.signal })
       .then(setMethods)
       .catch(() => {
         if (!controller.signal.aborted) {
           setUnavailable(true);
-          showError(
+          setInlineError(
             'Other sign-in options could not load. You can try again or use your email and password.',
           );
         }
       });
     return () => controller.abort();
-  }, [revision, showError]);
+  }, [revision]);
 
   async function social(provider: SocialProvider) {
+    setInlineError(null);
     setBusy(true);
     try {
       const { url } = await api<{ url: string }>(`/auth/social/${provider}/start`, {
@@ -119,11 +124,12 @@ export function AuthenticationOptions({
       });
       window.location.assign(url);
     } catch (cause) {
-      showError(cause instanceof Error ? cause.message : 'Could not open the sign-in page.');
+      setInlineError(cause instanceof Error ? cause.message : 'Could not open the sign-in page.');
       setBusy(false);
     }
   }
   async function passkey() {
+    setInlineError(null);
     setBusy(true);
     try {
       const optionsJSON = await api<Parameters<typeof startAuthentication>[0]['optionsJSON']>(
@@ -139,13 +145,14 @@ export function AuthenticationOptions({
       );
       onAuthenticated();
     } catch (cause) {
-      showError(passkeyErrorMessage(cause));
+      setInlineError(passkeyErrorMessage(cause));
     } finally {
       setBusy(false);
     }
   }
   return (
     <div className="authentication-options">
+      {inlineError && <p className="signin-help" role="alert">{inlineError}</p>}
       {!admin && (
         <div className="social-signin-options">
           {(['google', 'apple'] as const).map((provider) => (

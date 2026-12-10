@@ -21,6 +21,7 @@ import { useSession } from '../context/SessionContext.tsx';
 import { clearQueues } from '../lib/receptionQueue.ts';
 import { ErrorNotice } from './ui.tsx';
 import { Brand } from './Brand.tsx';
+import { SocialLinks } from './SocialLinks.tsx';
 
 export function WorkspaceShell({ mode }: { mode: 'business' | 'reception' | 'admin' }) {
   const { user, session, logout } = useSession();
@@ -101,6 +102,7 @@ export function WorkspaceShell({ mode }: { mode: 'business' | 'reception' | 'adm
     { path: '/business/rewards', label: 'Rewards', icon: Gift },
     { path: '/business/team', label: 'Your team', icon: Users },
     { path: '/business/settings', label: 'Business details', icon: Settings2 },
+    { path: '/business/notifications', label: 'Business updates', icon: Bell },
   ];
   const adminLinks = [
     { path: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -187,6 +189,7 @@ export function WorkspaceShell({ mode }: { mode: 'business' | 'reception' | 'adm
               Appearance
             </Link>
           </nav>
+          <SocialLinks compact />
           <div className="workspace-user">
             <strong>{user?.displayName}</strong>
             <small>{user?.email}</small>
@@ -232,9 +235,11 @@ export function WorkspaceShell({ mode }: { mode: 'business' | 'reception' | 'adm
                 timeZone: 'Africa/Lagos',
               }).format(new Date())}
             </time>
-            <Link to="/app/activity" className="icon-button" aria-label="Your updates">
-              <Bell size={16} />
-            </Link>
+            {mode === 'business' && (
+              <Link to="/business/notifications" className="icon-button" aria-label="Business updates">
+                <Bell size={16} />
+              </Link>
+            )}
           </div>
         </header>
         <main className="workspace-content" id="main-content">

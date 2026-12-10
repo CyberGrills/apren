@@ -20,11 +20,23 @@ Copy `.env.example` to `.env` and supply environment-specific values privately. 
 | `PAYMENT_MODE` | `mock` for explicit local demonstrations; `live` for real adapters. Production rejects mock mode and requires both fiat providers. |
 | `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_WEBHOOK_SECRET` | Server-only credentials. `FLUTTERWAVE_WEBHOOK_SCHEME` must be `v3-verif-hash` for this adapter. Do not substitute another webhook protocol. |
 | `PAYSTACK_SECRET_KEY` | Server-only test/live Paystack key; also verifies HMAC-SHA512 signatures on exact raw webhook payloads. |
+| `OPAY_SANDBOX_ENABLED`, `OPAY_SANDBOX_PUBLIC_KEY`, `OPAY_SANDBOX_SECRET_KEY`, `OPAY_SANDBOX_MERCHANT_ID`, `OPAY_SANDBOX_CALLBACK_URL` | Server-only OPay cashier sandbox credentials and callback. Uses NG/NGN, verifies callbacks with OPay's HMAC-SHA3-512 signature and independently queries status. |
+| `OPAY_SANDBOX_PRODUCTION_DEMO` | Defaults to `false`. Set to `true` only for a controlled investor demo; the production adapter still requires `OPAY_SANDBOX_ENABLED=true`, all sandbox credentials and an admin-granted customer account in `seven.opay_sandbox_testers`. Every resulting payment is tagged as sandbox, excluded from revenue totals and reward issuance, and is not a real-money collection. |
 | `CRYPTO_ENABLED` | Defaults to `false`; enables live crypto only when `true` and a Base RPC connection is configured. Local mock crypto uses an isolated gateway. |
 | `CRYPTO_CHAIN_ID` | `84532` for Base Sepolia external testing; `8453` for reviewed Base mainnet production. No other network is supported. |
 | `BASE_RPC_URL` | Blank in the template. Supply a private server-side HTTPS endpoint for the selected Base network. Treat any embedded provider key as a secret. |
 | `SEED_PASSWORD` | Private development fixture password; seed generates a local password if absent. Seed is forbidden in production. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional recovery delivery configuration. Ports 465 or 587 require verified TLS; partially configured or insecure SMTP is rejected. |
+
+## OPay investor sandbox access
+
+Only an authenticated `ADMIN` can manage the allowlist. Each investor must first register or sign in with an existing active `CUSTOMER` account; grant access by that account's email. Multiple accounts are supported independently.
+
+- `GET /api/admin/payment-sandbox/testers` — list active and revoked grants.
+- `POST /api/admin/payment-sandbox/testers` — grant or reactivate access with JSON `{"email":"investor@example.com","reason":"Investor product demonstration"}`.
+- `POST /api/admin/payment-sandbox/testers/:id/revoke` — revoke a grant with JSON `{"reason":"Demo access ended"}`.
+
+The production demo flag alone never grants a customer access. Checkout checks the signed-in user against the allowlist on the server, and reopening an existing OPay cashier link checks access again.
 
 Nodemailer 10.1.2 and viem 2.57.7 are installed and pinned by the root lockfile. The earlier SMTP package-download blocker is resolved. Real SMTP acceptance, sender authentication and mailbox delivery remain untested; injected transport tests do not prove those external effects.
 
@@ -58,7 +70,7 @@ A queued action is pending, not a confirmed service update. Cancellation, new bo
 
 ## Payment and settlement review
 
-Fiat payable totals up to and including ₦50,000 use Paystack; totals strictly above ₦50,000 use Flutterwave. The comparison includes stated tax. Routing, execution mode and provider account revision are frozen before dispatch, with no automatic fallback. Verify each business's matching `ACCT_` Paystack or `RS_` Flutterwave account through admin onboarding. The approved commission is 10% of discounted service excluding separately stated taxes; actual provider fees reduce the business share. Hosted checkout keeps card collection with the chosen processor. A redirect is never payment authority.
+The approved OPay sandbox account is selected as the primary fiat provider when the business has an approved OPay account mapped to sandbox execution. Otherwise, existing fallback routing applies: totals up to and including ₦50,000 use Paystack; totals strictly above ₦50,000 use Flutterwave. The comparison includes stated tax. Routing, execution mode and provider account revision are frozen before dispatch; an uncertain OPay dispatch is never silently retried through another provider. OPay sandbox does not establish production settlement, submerchant splits or live readiness. Verify each business's matching `ACCT_` Paystack or `RS_` Flutterwave account through admin onboarding. The approved commission is 10% of discounted service excluding separately stated taxes; actual provider fees reduce the business share. Hosted checkout keeps card collection with the chosen processor. A redirect is never payment authority.
 
 Investigate by provider plus reservation, merchant reference, attempt ID and transaction ID. Compare exact NGN values, currency, subaccount and saved bank revision. A receipt can be `PAID` while bank settlement is `UNSETTLED` or `PENDING`. Completed bank delivery needs matching transaction, destination, actual fee, net and settlement evidence. The Paystack path currently lacks sufficient normalized bank-delivery evidence, so it stays pending for review. Never infer bank credit from charge success.
 

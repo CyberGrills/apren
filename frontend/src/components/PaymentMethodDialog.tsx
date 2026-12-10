@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApi } from '../hooks/useApi.ts';
 import { api } from '../lib/api.ts';
 import { connectPaymentWallet, SAMPLE_PAYER } from '../lib/paymentWallet.ts';
-import { openCheckout } from '../pages/customer/checkout.ts';
+import { openCheckout, openOpayCashier } from '../pages/customer/checkout.ts';
 import { ErrorNotice, Loading, Modal, Money } from './ui.tsx';
 import { useSevenLanguage } from '../lib/sevenLanguage.ts';
 
@@ -41,10 +41,33 @@ export function PaymentMethodDialog({
   } = useApi<Payment>(options?.existingPaymentId ? `/payments/${options.existingPaymentId}` : null);
   const [method, setMethod] = useState<PaymentMethod>('FIAT');
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const keys = useRef<Record<string, string>>({});
+  const opayKey = useRef<string>(crypto.randomUUID());
+  async function payWithOpay() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const result = await api<{ cashierUrl: string }>(`/bookings/${encodeURIComponent(reservation.id)}/pay/opay`, {
+        method: 'POST',
+        body: { returnUrl: `${window.location.origin}/payment/return?provider=opay` },
+        idempotencyKey: opayKey.current,
+      });
+      // Same-window navigation keeps the hosted cashier inside the app's current WebView/browser.
+      openOpayCashier(result.cashierUrl);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'OPay checkout could not open. Check your booking before trying again.');
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
   async function continuePayment() {
-    if (!options) return;
+    if (!options || submitting.current) return;
+    // State updates render asynchronously; the ref closes the rapid double-click window.
+    submitting.current = true;
     const selected = existing?.method ?? method;
     setBusy(true);
     setActionError(null);
@@ -75,6 +98,7 @@ export function PaymentMethodDialog({
       );
       reload();
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -98,14 +122,15 @@ export function PaymentMethodDialog({
       {existingError && <ErrorNotice message={existingError} retry={reloadExisting} />}
       {options && (
         <>
-          {options.mode === 'mock' && (
+          {options.fiat.sandbox && <p className="notice">OPay sandbox checkout — test transactions only. No real money is collected.</p>}
+          {options.mode === 'mock' && !options.fiat.sandbox && (
             <p className="notice">{pcm ? 'Na local test checkout be this. No real money or token go move.' : 'Local test checkout. No real money or tokens move.'}</p>
           )}
           {options.existingPaymentId ? (
             <div className="notice">
               {checkingExisting || !existing
                 ? (pcm ? 'We dey check payment wey don start for this booking…' : 'Checking the payment already started for this booking…')
-                : `This booking already has ${existing.method === 'USDC_BASE' ? 'a USDC payment' : `a ${existing.provider === 'paystack' ? 'Paystack' : 'Flutterwave'} payment`}. Continue that payment to avoid paying twice.`}
+                : `This booking already has ${existing.method === 'USDC_BASE' ? 'a USDC payment' : `a ${existing.provider === 'opay' ? 'OPay' : existing.provider === 'paystack' ? 'Paystack' : 'Flutterwave'} payment`}. Continue that payment to avoid paying twice.`}
             </div>
           ) : (
             <fieldset className="payment-methods" disabled={busy}>
@@ -123,9 +148,11 @@ export function PaymentMethodDialog({
                 <span>
                   <strong>{pcm ? 'Card or bank transfer' : 'Card or bank payment'}</strong>
                   <span>
-                    {options.fiat.provider === 'paystack'
-                      ? 'Paystack · ₦50,000 and below'
-                      : 'Flutterwave · above ₦50,000'}
+                    {options.fiat.provider === 'opay'
+                      ? 'OPay · Primary gateway (sandbox)'
+                      : options.fiat.provider === 'paystack'
+                        ? 'Paystack · ₦50,000 and below'
+                        : 'Flutterwave · above ₦50,000'}
                   </span>
                   <small>
                     {options.fiat.reason ??
@@ -171,6 +198,19 @@ export function PaymentMethodDialog({
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={busy}>
               {pcm ? 'Go back' : 'Go back'}
             </button>
+            {options.fiat.available &&
+              options.fiat.provider === 'opay' &&
+              options.fiat.sandbox &&
+              !options.existingPaymentId && (
+              <button
+                type="button"
+                className="btn opay-payment-button"
+                disabled={busy}
+                onClick={() => void payWithOpay()}
+              >
+                {busy ? 'Confirming payment...' : 'Pay with OPay'}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"

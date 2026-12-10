@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Brand } from './Brand.tsx';
+import { Loading } from './ui.tsx';
 
-export function BrandIntro() {
+export function BrandIntro({ persistent = false, inline = false }: { persistent?: boolean; inline?: boolean }) {
   const [visible, setVisible] = useState(
-    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    () => persistent || !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || persistent) return;
 
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const dismiss = () => setVisible(false);
     const handleMotionChange = () => {
       if (motionPreference.matches) dismiss();
     };
-    const timeout = window.setTimeout(dismiss, 1100);
+    const timeout = window.setTimeout(dismiss, 1650);
 
     window.addEventListener('pointerdown', dismiss, { capture: true, passive: true });
     window.addEventListener('keydown', dismiss, true);
@@ -27,21 +27,20 @@ export function BrandIntro() {
       window.removeEventListener('keydown', dismiss, true);
       motionPreference.removeEventListener('change', handleMotionChange);
     };
-  }, [visible]);
+  }, [visible, persistent]);
 
   if (!visible) return null;
 
   return (
     <div
-      className="brand-intro"
-      aria-hidden="true"
+      className={`brand-intro${persistent ? ' brand-intro-persistent' : ''}${inline ? ' brand-intro-inline' : ''}`}
       onAnimationEnd={(event) => {
         if (event.target === event.currentTarget && event.animationName === 'brand-intro-fade') {
           setVisible(false);
         }
       }}
     >
-      <Brand compact />
+      <Loading fullscreen={!inline} inline={inline} />
     </div>
   );
 }

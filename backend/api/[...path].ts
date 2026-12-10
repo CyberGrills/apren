@@ -1,5 +1,5 @@
 import { createApp } from "../platform/src/app.ts";
-import { createPool } from "../platform/src/db.ts";
+import { createPool, getDatabaseConnectionString } from "../platform/src/db.ts";
 import { paymentReadiness } from "../platform/src/providerRegistry.ts";
 import { schemaIsReady } from "../platform/src/schemaReadiness.ts";
 
@@ -52,7 +52,8 @@ export default async function handler(req: HandlerRequest, res: HandlerResponse)
   // Readiness checks the database but reports a controlled 503 rather than
   // letting missing credentials or TLS failures become Vercel function 500s.
   if (req.method === "GET" && pathname === "/api/health/ready") {
-    if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) {
+    res.setHeader("Cache-Control", "no-store");
+    if (!getDatabaseConnectionString()) {
       return res.status(503).json({
         error: { code: "DATABASE_NOT_CONFIGURED", message: "Database connection is not configured." },
       });

@@ -22,6 +22,7 @@ import {
 } from './providerRegistry.ts';
 import { MockCryptoGateway } from './cryptoProvider.ts';
 import { validPaystackWebhook } from './paystackProvider.ts';
+import { validOpayCallback } from './opayProvider.ts';
 import { mountPaymentAccounts } from './paymentAccounts.ts';
 import * as S from './store.ts';
 import * as R from './reservations.ts';
@@ -30,16 +31,21 @@ import * as B from './benefits.ts';
 import { mountOperations } from './operations.ts';
 import { mountBookingRecovery } from './bookingRecovery.ts';
 import { mountDemoMarketplace } from './demoMarketplace.ts';
-import { schemaIsReady } from './schemaReadiness.ts';
+import { customerProfileMediaSchemaIsReady, isCustomerProfileMediaRoute, schemaIsReady } from './schemaReadiness.ts';
 import { mountAccountRoutes, rateLimitAiSearch, rateLimitLogin } from './accounts.ts';
 import type { RecoveryMailer } from './accounts.ts';
 import { configuredRecoveryMailer } from './recoveryMailer.ts';
 import { interpretHotelSearch, isOpenAIConfigured, toHotelSearchParams } from './aiConcierge.ts';
 import { processInbox, processOutbox } from './worker.ts';
 import { findLocations, retainedLocationState } from './locations.ts';
+import { inventoryFreshnessSql } from './inventoryFreshness.ts';
 import { listingReadiness } from './listingReadiness.ts';
 import { mountAdminRecords } from './adminRecords.ts';
 import { businessMediaGallery, mountBusinessMedia } from './businessMedia.ts';
+import { mountStayInventory } from './stayInventory.ts';
+import { mountStayBooking } from './stayBooking.ts';
+import { mountBookingRequests } from './bookingRequests.ts';
+import { mountCustomerProfileMedia } from './customerProfileMedia.ts';
 import { mountCreatorArtworks } from './creatorArtworks.ts';
 import { mountCreatorArtworkRights } from './creatorArtworkRights.ts';
 import { mountCreatorArtworkRightsDocuments } from './creatorArtworkRightsDocuments.ts';
@@ -175,7 +181,7 @@ export function createApp(options: AppOptions = {}) {
       }
       if (
         !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
-        !['/api/webhooks/flutterwave', '/api/webhooks/paystack'].includes(req.path) &&
+        !['/api/webhooks/flutterwave', '/api/webhooks/paystack', '/api/webhooks/opay'].includes(req.path) &&
         // Apple's form_post callback is protected by its one-use, browser-bound OAuth state.
         !(req.method === 'POST' && req.path === '/api/auth/social/apple/callback')
       ) {
@@ -259,7 +265,8 @@ export function createApp(options: AppOptions = {}) {
       if (previous) {
         const cached = previous.response_body as Record<string, unknown>;
         if (req.path.startsWith('/api/business/') && req.path !== '/api/business/applications') {
-          requireRole(actor, ['BUSINESS_OWNER']);
+          const assignedInventoryEdit = req.path.startsWith('/api/business/stay/rooms/') && req.path.endsWith('/availability');
+          requireRole(actor, assignedInventoryEdit ? ['BUSINESS_OWNER', 'RECEPTION'] : ['BUSINESS_OWNER']);
           if (!actor.businessId) return fail(403, 'FORBIDDEN', 'Business access was revoked.');
         }
         if (
@@ -268,6 +275,8 @@ export function createApp(options: AppOptions = {}) {
           cached.ownerId !== actor.id
         )
           S.requireTenant(actor, cached.businessId);
+        if (req.path.startsWith('/api/business/stay/rooms/') && typeof cached.venueId === 'string')
+          S.requireVenue(actor, cached.venueId);
         if (req.path.includes('/reservations/') && typeof cached.id === 'string') {
           const current = await S.reservationProjection(db, cached.id);
           if (current) {
@@ -597,6 +606,10 @@ export function createApp(options: AppOptions = {}) {
                 NULLIF(address_line, '') AS address,
                 NULL::text AS description,
                 NULL::text AS "imageUrl",
+                NULLIF(details->>'phone', '') AS "contactPhone",
+                NULLIF(COALESCE(details->>'whatsapp', details->>'whatsappPhone'), '') AS "contactWhatsapp",
+                NULLIF(COALESCE(details->>'bookingEmail', details->>'email'), '') AS "contactEmail",
+                NULLIF(details->>'website', '') AS "websiteUrl",
                 CASE WHEN upper(details->>'sector')='STAY'
                   THEN 'REVIEW_REQUIRED' ELSE 'NOT_APPLICABLE' END AS "verificationStatus",
                 'APPROVED'::text AS "businessStatus",
@@ -645,10 +658,7 @@ export function createApp(options: AppOptions = {}) {
         environment === 'production'
           ? `b.details #>> '{verificationReview,checklistVersion}' = '1'`
           : `(b.details #>> '{verificationReview,checklistVersion}' = '1' OR b.details->>'isSample' = 'true')`;
-      const inventoryFreshnessGate =
-        environment === 'production'
-          ? `w.inventory_confirmed_at > now() - (COALESCE((b.details #>> '{verificationReview,inventoryFreshnessHours}')::int, 0) * interval '1 hour')`
-          : `(b.details->>'isSample' = 'true' OR w.inventory_confirmed_at > now() - (COALESCE((b.details #>> '{verificationReview,inventoryFreshnessHours}')::int, 0) * interval '1 hour'))`;
+      const inventoryFreshnessGate = inventoryFreshnessSql('w', 'b', environment !== 'production');
       const startDate = req.query.startDate === undefined
         ? undefined
         : z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(req.query.startDate);
@@ -906,10 +916,7 @@ export function createApp(options: AppOptions = {}) {
       environment === 'production'
         ? `b.details #>> '{verificationReview,checklistVersion}' = '1'`
         : `(b.details #>> '{verificationReview,checklistVersion}' = '1' OR b.details->>'isSample' = 'true')`;
-    const genericInventoryFreshnessGate =
-      environment === 'production'
-        ? `w.inventory_confirmed_at > now() - (COALESCE((b.details #>> '{verificationReview,inventoryFreshnessHours}')::int, 0) * interval '1 hour')`
-        : `(b.details->>'isSample' = 'true' OR w.inventory_confirmed_at > now() - (COALESCE((b.details #>> '{verificationReview,inventoryFreshnessHours}')::int, 0) * interval '1 hour'))`;
+    const genericInventoryFreshnessGate = inventoryFreshnessSql('w', 'b', environment !== 'production');
     const found = await rows(
       pool,
       `SELECT o.offering_id, s.sector_code
@@ -995,7 +1002,12 @@ export function createApp(options: AppOptions = {}) {
   });
   route('post', '/quotes', async (req, res) => {
     const input = parse(C.quoteInput, req);
-    return mutate(req, res, (db, actor) => R.createQuote(db, actor, input, environment === 'production'));
+    return mutate(req, res, async (db, actor) => {
+      const offer = await S.offeringProjection(db, input.offeringId, true);
+      if (environment !== 'test' && offer?.kind === 'STAY')
+        return fail(409, 'RATE_PLAN_REQUIRED', 'Select a room category and an active nightly rate plan to request a stay quote.');
+      return R.createQuote(db, actor, input, environment === 'production');
+    });
   });
   route('post', '/reservations', async (req, res) => {
     const input = parse(C.reservationInput, req);
@@ -1023,6 +1035,41 @@ export function createApp(options: AppOptions = {}) {
       (actor) => P.checkout(pool, provider, actor, id(req), publicOrigin, input),
     );
   });
+  // Compatibility endpoint used by the hotel booking dialog. It delegates to the
+  // same reservation-bound checkout and never trusts a browser-supplied redirect.
+  route('post', '/bookings/:id/pay/opay', async (req, res) => {
+    const input = z.strictObject({ returnUrl: z.url() }).parse(req.body);
+    const reservationId = id(req);
+    const requestedOrigin = new URL(input.returnUrl).origin;
+    if (!allowedOrigins.has(requestedOrigin))
+      return fail(400, 'INVALID_RETURN_URL', 'Return URL must use the 7EVEN website origin.');
+    return financialMutation(
+      req,
+      res,
+      (actor) => authorizeReservation(actor, reservationId),
+      async (actor) => {
+        const options = await P.paymentOptions(pool, provider, actor, reservationId);
+        if (!options.fiat.available || options.fiat.provider !== 'opay' || !options.fiat.sandbox)
+          return fail(409, 'OPAY_SANDBOX_UNAVAILABLE', 'OPay sandbox checkout is not enabled for this account.');
+        const checkout = await P.checkout(
+          pool,
+          provider,
+          actor,
+          reservationId,
+          publicOrigin,
+          { method: 'FIAT' },
+        );
+        if (checkout.provider !== 'opay' || checkout.mode !== 'opay')
+          return fail(409, 'OPAY_SANDBOX_UNAVAILABLE', 'This booking did not resolve to the OPay sandbox provider.');
+        return {
+          cashierUrl: checkout.checkoutUrl,
+          paymentId: checkout.paymentId,
+          reference: checkout.reference,
+          mode: checkout.mode,
+        };
+      },
+    );
+  });
   route('get', '/payments/:id/checkout', async (req, res) => {
     const row = await one(
       pool,
@@ -1030,7 +1077,17 @@ export function createApp(options: AppOptions = {}) {
       [id(req)],
     );
     if (!row) return fail(404, 'NOT_FOUND', 'Payment not found.');
-    await authorizeReservation(actorFor(res), row.reservation_id);
+    const actor = actorFor(res);
+    await authorizeReservation(actor, row.reservation_id);
+    if ((process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : environment === 'production') && Number(row.payment_provider_id) === providerIds.opay) {
+      const tester = await one(
+        pool,
+        'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+        [actor.id],
+      );
+      if (!tester)
+        return fail(403, 'SANDBOX_ACCESS_REVOKED', 'This sandbox checkout is no longer enabled for this account.');
+    }
     const payment = (await S.paymentProjection(pool, row.payment_attempt_id))!;
     if (payment.mode !== paymentMode(provider, payment.provider))
       return fail(
@@ -1197,43 +1254,95 @@ export function createApp(options: AppOptions = {}) {
   async function receiveWebhook(
     req: Request,
     res: Response,
-    providerId: 'flutterwave' | 'paystack',
+    providerId: 'flutterwave' | 'paystack' | 'opay',
   ) {
     const adapter = providerFor(provider, providerId);
     const raw = (req as Request & { rawBody?: Buffer }).rawBody ?? Buffer.alloc(0);
-    const authenticated =
-      adapter.mode === providerId &&
-      (providerId === 'flutterwave'
-        ? validWebhookSecret(
-            req.get('verif-hash'),
-            options.webhookSecret ?? process.env.FLUTTERWAVE_WEBHOOK_SECRET ?? '',
-          )
-        : validPaystackWebhook(
-            raw,
-            req.get('x-paystack-signature'),
-            process.env.PAYSTACK_SECRET_KEY ?? '',
-          ));
-    if (!authenticated) return fail(401, 'WEBHOOK_REJECTED', 'Webhook authentication failed.');
-    const event = z
-      .object({
-        event: z.string().max(100),
-        data: z.object({
-          id: z.union([z.string(), z.number()]),
-          tx_ref: z.string().max(150).optional(),
-          reference: z.string().max(150).optional(),
-          status: z.string().max(80),
+    let event: {
+      event: string;
+      data: { id: string; reference: string; status: string };
+    };
+    if (providerId === 'opay') {
+      const callback = z.object({
+        type: z.string().max(80),
+        sha512: z.string().max(128),
+        payload: z.object({
+          amount: z.string().max(30),
+          currency: z.string().max(3),
+          country: z.string().max(2),
+          reference: z.string().max(150),
+          refunded: z.boolean(),
+          status: z.string().max(30),
+          timestamp: z.string().max(50),
+          token: z.string().max(100),
+          transactionId: z.string().max(100),
         }),
-      })
-      .parse(parseProviderJson(raw.toString('utf8')));
-    if (providerId === 'paystack' && event.event !== 'charge.success')
-      return { received: true, ignored: true };
-    const reference = providerId === 'paystack' ? event.data.reference : event.data.tx_ref;
-    if (!reference || !/^[1-9]\d{0,39}$/.test(String(event.data.id)))
+      }).parse(parseProviderJson(raw.toString('utf8')));
+      const authenticated =
+        adapter.mode === 'opay' &&
+        callback.payload.country === 'NG' &&
+        callback.payload.currency === 'NGN' &&
+        validOpayCallback(
+          callback.payload,
+          callback.sha512,
+          process.env.OPAY_SANDBOX_SECRET_KEY ?? '',
+        );
+      if (!authenticated) return fail(401, 'WEBHOOK_REJECTED', 'Webhook authentication failed.');
+      if (callback.type !== 'transaction-status')
+        return { received: true, ignored: true };
+      event = {
+        event: callback.type,
+        data: {
+          id: callback.payload.transactionId,
+          reference: callback.payload.reference,
+          status: callback.payload.status,
+        },
+      };
+    } else {
+      const authenticated =
+        adapter.mode === providerId &&
+        (providerId === 'flutterwave'
+          ? validWebhookSecret(
+              req.get('verif-hash'),
+              options.webhookSecret ?? process.env.FLUTTERWAVE_WEBHOOK_SECRET ?? '',
+            )
+          : validPaystackWebhook(
+              raw,
+              req.get('x-paystack-signature'),
+              process.env.PAYSTACK_SECRET_KEY ?? '',
+            ));
+      if (!authenticated) return fail(401, 'WEBHOOK_REJECTED', 'Webhook authentication failed.');
+      const parsed = z
+        .object({
+          event: z.string().max(100),
+          data: z.object({
+            id: z.union([z.string(), z.number()]),
+            tx_ref: z.string().max(150).optional(),
+            reference: z.string().max(150).optional(),
+            status: z.string().max(80),
+          }),
+        })
+        .parse(parseProviderJson(raw.toString('utf8')));
+      if (providerId === 'paystack' && parsed.event !== 'charge.success')
+        return { received: true, ignored: true };
+      const reference = providerId === 'paystack' ? parsed.data.reference : parsed.data.tx_ref;
+      if (!reference)
+        return fail(422, 'INVALID_EVENT', 'Provider event identity is invalid.');
+      event = {
+        event: parsed.event,
+        data: { id: String(parsed.data.id), reference, status: parsed.data.status },
+      };
+    }
+    const validReference =
+      providerId === 'opay'
+        ? /^[A-Za-z0-9._-]{1,150}$/.test(event.data.reference)
+        : /^[A-Za-z0-9.=-]{1,150}$/.test(event.data.reference);
+    if (!validReference || !/^[1-9]\d{0,39}$/.test(event.data.id))
       return fail(422, 'INVALID_EVENT', 'Provider event identity is invalid.');
     const payment = await one(
       pool,
       'SELECT payment_provider_id FROM seven.payment_attempts WHERE merchant_reference=$1',
-      [reference],
+      [event.data.reference],
     );
     if (!payment || Number(payment.payment_provider_id) !== providerIds[providerId])
       return fail(409, 'WRONG_PROVIDER', 'The event does not match a payment for this provider.');
@@ -1244,8 +1353,8 @@ export function createApp(options: AppOptions = {}) {
         `${event.event}:${event.data.id}:${event.data.status}`,
         event.event,
         {
-          id: String(event.data.id),
-          reference,
+          id: event.data.id,
+          reference: event.data.reference,
           fingerprint: (req as Request & { payloadHash?: string }).payloadHash,
         },
         providerIds[providerId],
@@ -1259,6 +1368,8 @@ export function createApp(options: AppOptions = {}) {
   }
   route('post', '/webhooks/flutterwave', (req, res) => receiveWebhook(req, res, 'flutterwave'));
   route('post', '/webhooks/paystack', (req, res) => receiveWebhook(req, res, 'paystack'));
+  route('post', '/webhooks/opay', (req, res) => receiveWebhook(req, res, 'opay'));
+
   route('get', '/me/overview', async (_req, res): Promise<C.CustomerOverview> => {
     const actor = actorFor(res);
     const rs = await rows(
@@ -1375,6 +1486,39 @@ export function createApp(options: AppOptions = {}) {
       return S.businessProjection(db, businessId);
     });
   });
+  route('post', '/business/applications/resubmit', async (req, res) => {
+    const input = parse(C.businessApplicationInput, req);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['BUSINESS_OWNER']);
+      if (!actor.businessId)
+        return fail(403, 'BUSINESS_REQUIRED', 'This account has no business application to update.');
+      const current = await one<{ details: Record<string, unknown>; status: string }>(
+        db,
+        'SELECT b.details,s.workflow_state_code AS status FROM seven.businesses b JOIN seven.workflow_states s USING(workflow_state_id) WHERE b.business_id=$1 FOR UPDATE OF b',
+        [actor.businessId],
+      );
+      if (!current) return fail(404, 'NOT_FOUND', 'Business not found.');
+      if (current.status !== 'REJECTED')
+        return fail(409, 'RESUBMISSION_UNAVAILABLE', 'Only a rejected application can be resubmitted.');
+      const details = {
+        ...current.details,
+        address: input.address,
+        phone: input.phone,
+        sector: input.sector,
+        state: input.state ?? null,
+      };
+      await db.query(
+        `UPDATE seven.businesses SET business_name=$2,city=$3,description=$4,workflow_state_id=${S.sid('PENDING')},details=$5::jsonb,revision=revision+1,updated_at=now() WHERE business_id=$1`,
+        [actor.businessId, input.businessName, input.city, input.description, JSON.stringify(details)],
+      );
+      await db.query(
+        'UPDATE seven.venues SET venue_name=$2,address_line=$3,city=$4,revision=revision+1,updated_at=now() WHERE business_id=$1 AND is_active=true',
+        [actor.businessId, input.businessName, input.address, input.city],
+      );
+      await S.audit(db, actor, actor.businessId, 'business.resubmitted', actor.businessId, 'Owner updated the rejected application and requested a new review.');
+      return S.businessProjection(db, actor.businessId);
+    });
+  });
   async function businessActor(res: Response, ownerOnly = false): Promise<C.SessionUser> {
     const actor = actorFor(res);
     requireRole(actor, ownerOnly ? ['BUSINESS_OWNER'] : ['BUSINESS_OWNER', 'RECEPTION']);
@@ -1451,6 +1595,88 @@ export function createApp(options: AppOptions = {}) {
       }),
     );
   }
+  route('get', '/business/venues', async (_req, res): Promise<C.Venue[]> => {
+    const actor = await businessActor(res, true);
+    return (await rows(
+      pool,
+      'SELECT venue_id::text AS id,business_id::text AS "businessId",venue_name AS "venueName",address_line AS address,city,timezone_name AS "timeZone",revision FROM seven.venues WHERE business_id=$1 AND is_active=true ORDER BY created_at,venue_name',
+      [actor.businessId],
+    )) as unknown as C.Venue[];
+  });
+  route('post', '/business/venues', async (req, res) => {
+    const input = parse(C.venueInput, req);
+    return mutate(req, res, async (db, actor) => {
+      await businessActor(res, true);
+      const venueId = randomUUID();
+      await db.query(
+        "INSERT INTO seven.venues(venue_id,business_id,venue_name,address_line,city,timezone_name) VALUES($1,$2,$3,$4,$5,'Africa/Lagos')",
+        [venueId, actor.businessId, input.venueName, input.address, input.city],
+      );
+      await S.audit(db, actor, actor.businessId!, 'venue.created', venueId);
+      return one(
+        db,
+        'SELECT venue_id::text AS id,business_id::text AS "businessId",venue_name AS "venueName",address_line AS address,city,timezone_name AS "timeZone",revision FROM seven.venues WHERE venue_id=$1',
+        [venueId],
+      );
+    });
+  });
+  route('patch', '/business/venues/:id', async (req, res) => {
+    const input = C.venueInput.parse(
+      Object.fromEntries(Object.entries(req.body).filter(([key]) => key !== 'expectedRevision')),
+    );
+    const expectedRevision = z.int().min(1).parse(req.body.expectedRevision);
+    return mutate(req, res, async (db, actor) => {
+      await businessActor(res, true);
+      const current = await one(
+        db,
+        'SELECT venue_id,business_id,revision FROM seven.venues WHERE venue_id=$1 AND is_active=true FOR UPDATE',
+        [id(req)],
+      );
+      if (!current || current.business_id !== actor.businessId)
+        return fail(404, 'NOT_FOUND', 'Venue not found.');
+      if (Number(current.revision) !== expectedRevision)
+        return fail(409, 'REVISION_CONFLICT', 'This venue changed. Refresh and try again.');
+      await db.query(
+        'UPDATE seven.venues SET venue_name=$2,address_line=$3,city=$4,revision=revision+1,updated_at=now() WHERE venue_id=$1',
+        [current.venue_id, input.venueName, input.address, input.city],
+      );
+      await S.audit(db, actor, actor.businessId!, 'venue.updated', String(current.venue_id));
+      return one(
+        db,
+        'SELECT venue_id::text AS id,business_id::text AS "businessId",venue_name AS "venueName",address_line AS address,city,timezone_name AS "timeZone",revision FROM seven.venues WHERE venue_id=$1',
+        [current.venue_id],
+      );
+    });
+  });
+  route('delete', '/business/venues/:id', async (req, res) =>
+    mutate(req, res, async (db, actor) => {
+      await businessActor(res, true);
+      const current = await one(
+        db,
+        'SELECT venue_id,business_id FROM seven.venues WHERE venue_id=$1 AND is_active=true FOR UPDATE',
+        [id(req)],
+      );
+      if (!current || current.business_id !== actor.businessId)
+        return fail(404, 'NOT_FOUND', 'Venue not found.');
+      const used = await one(
+        db,
+        'SELECT offering_id FROM seven.offerings WHERE venue_id=$1 LIMIT 1',
+        [current.venue_id],
+      );
+      if (used)
+        return fail(
+          409,
+          'VENUE_IN_USE',
+          'This venue is linked to a place. Move or retire its offerings before archiving the venue.',
+        );
+      await db.query(
+        'UPDATE seven.venues SET is_active=false,revision=revision+1,updated_at=now() WHERE venue_id=$1',
+        [current.venue_id],
+      );
+      await S.audit(db, actor, actor.businessId!, 'venue.archived', String(current.venue_id));
+      return { success: true };
+    }),
+  );
   route('get', '/business/overview', async (_req, res): Promise<C.BusinessOverview> => {
     const actor = await businessActor(res, true);
     const businessId = actor.businessId!;
@@ -1607,6 +1833,8 @@ export function createApp(options: AppOptions = {}) {
       const offer = await S.offeringProjection(db, id(req));
       if (!offer) return fail(404, 'NOT_FOUND', 'Offering not found.');
       S.requireTenant(actor, offer.businessId, true);
+      if (offer.kind === 'STAY' && environment !== 'test')
+        return fail(409, 'ROOM_CATEGORY_REQUIRED', 'Manage hotel availability from the room-category calendar so each room type has its own inventory.');
       const dates =
         offer.kind === 'STAY'
           ? serviceDates(
@@ -1633,6 +1861,8 @@ export function createApp(options: AppOptions = {}) {
           'SELECT * FROM seven.inventory_windows WHERE offering_id=$1 AND starts_at=$2 FOR UPDATE',
           [offer.id, start],
         );
+        if (previous?.inventory_source === 'PMS')
+          return fail(409, 'PMS_INVENTORY_MANAGED', 'This inventory is managed by the connected availability provider. Change it through the provider integration.');
         if (
           previous &&
           ((input.expectedRevision !== undefined && previous.revision !== input.expectedRevision) ||
@@ -1646,12 +1876,12 @@ export function createApp(options: AppOptions = {}) {
           );
         if (previous)
           await db.query(
-            'UPDATE seven.inventory_windows SET capacity=$2,ends_at=$3,revision=revision+1,updated_at=now(),inventory_confirmed_at=now() WHERE inventory_window_id=$1',
+            "UPDATE seven.inventory_windows SET capacity=$2,ends_at=$3,revision=revision+1,updated_at=now(),inventory_confirmed_at=now(),inventory_source='MANUAL' WHERE inventory_window_id=$1",
             [previous.inventory_window_id, input.capacity, end],
           );
         else
           await db.query(
-            'INSERT INTO seven.inventory_windows(inventory_window_id,offering_id,starts_at,ends_at,capacity,inventory_confirmed_at) VALUES($1,$2,$3,$4,$5,now())',
+            "INSERT INTO seven.inventory_windows(inventory_window_id,offering_id,starts_at,ends_at,capacity,inventory_confirmed_at,inventory_source) VALUES($1,$2,$3,$4,$5,now(),'MANUAL')",
             [randomUUID(), offer.id, start, end, input.capacity],
           );
       }
@@ -2018,18 +2248,90 @@ export function createApp(options: AppOptions = {}) {
     const businessId = req.query.businessId === undefined ? undefined : z.uuid().parse(req.query.businessId);
     return listingReadiness(pool, { businessId, production: environment === 'production' });
   });
+  route('get', '/admin/payment-sandbox/testers', async (_req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    return rows(pool, `
+      SELECT t.tester_id AS "testerId",u.email,u.display_name AS "displayName",
+             t.granted_at AS "grantedAt",t.revoked_at AS "revokedAt",
+             grantor.email AS "grantedBy"
+      FROM seven.opay_sandbox_testers t
+      JOIN seven.users u ON u.user_id=t.user_id
+      JOIN seven.users grantor ON grantor.user_id=t.granted_by
+      ORDER BY t.granted_at DESC
+      LIMIT 500
+    `);
+  });
+  route('post', '/admin/payment-sandbox/testers', async (req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    const input = z.strictObject({
+      email: z.email().trim().toLowerCase(),
+      reason: z.string().trim().min(5).max(300),
+    }).parse(req.body);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['ADMIN']);
+      const user = await one<{ user_id: string; email: string; display_name: string }>(
+        db,
+        `SELECT u.user_id,u.email,u.display_name FROM seven.users u
+         JOIN seven.roles role ON role.role_id=u.role_id
+         WHERE lower(u.email)=lower($1) AND u.is_active AND role.role_code='CUSTOMER'
+         FOR UPDATE OF u`,
+        [input.email],
+      );
+      if (!user)
+        return fail(404, 'CUSTOMER_ACCOUNT_NOT_FOUND', 'An active customer account with that email was not found.');
+      let grant = await one<{ tester_id: string }>(
+        db,
+        'UPDATE seven.opay_sandbox_testers SET revoked_at=NULL,granted_by=$2,granted_at=now(),reason=$3 WHERE user_id=$1 AND revoked_at IS NOT NULL RETURNING tester_id',
+        [user.user_id, actor.id, input.reason],
+      );
+      if (!grant)
+        grant = await one<{ tester_id: string }>(
+          db,
+          'INSERT INTO seven.opay_sandbox_testers(tester_id,user_id,granted_by,reason) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING tester_id',
+          [randomUUID(), user.user_id, actor.id, input.reason],
+        );
+      if (!grant)
+        grant = await one<{ tester_id: string }>(
+          db,
+          'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+          [user.user_id],
+        );
+      await S.audit(db, actor, null, 'payment.opay_sandbox_access_granted', grant?.tester_id ?? user.user_id, input.reason);
+      return { testerId: grant?.tester_id, email: user.email, displayName: user.display_name, active: true };
+    });
+  });
+  route('post', '/admin/payment-sandbox/testers/:id/revoke', async (req, res) => {
+    requireRole(actorFor(res), ['ADMIN']);
+    const input = z.strictObject({ reason: z.string().trim().min(5).max(300) }).parse(req.body);
+    return mutate(req, res, async (db, actor) => {
+      requireRole(actor, ['ADMIN']);
+      const testerId = id(req);
+      const revoked = await one<{ tester_id: string; email: string }>(
+        db,
+        `UPDATE seven.opay_sandbox_testers t SET revoked_at=coalesce(t.revoked_at,now())
+         FROM seven.users u WHERE t.tester_id=$1 AND u.user_id=t.user_id
+         RETURNING t.tester_id,u.email`,
+        [testerId],
+      );
+      if (!revoked) return fail(404, 'TESTER_NOT_FOUND', 'Sandbox tester account was not found.');
+      await S.audit(db, actor, null, 'payment.opay_sandbox_access_revoked', testerId, input.reason);
+      return { testerId: revoked.tester_id, email: revoked.email, active: false };
+    });
+  });
   route('post', '/admin/businesses/:id/status', async (req, res) => {
     requireRole(actorFor(res), ['ADMIN']);
     const input = parse(C.businessStatusInput, req);
     return mutate(req, res, async (db, actor) => {
       requireRole(actor, ['ADMIN']);
       const businessId = id(req);
-      const current = await one<{ details: Record<string, unknown> }>(
+      const current = await one<{ details: Record<string, unknown>; status: string }>(
         db,
-        'SELECT details FROM seven.businesses WHERE business_id=$1 FOR UPDATE',
+        'SELECT b.details,s.workflow_state_code AS status FROM seven.businesses b JOIN seven.workflow_states s USING(workflow_state_id) WHERE b.business_id=$1 FOR UPDATE OF b',
         [businessId],
       );
       if (!current) return fail(404, 'NOT_FOUND', 'Business not found.');
+      if (input.status === 'REJECTED' && current.status !== 'PENDING')
+        return fail(409, 'REJECTION_UNAVAILABLE', 'Only a pending business application can be rejected.');
 
       let details = current.details ?? {};
       const businessSector =
@@ -2085,6 +2387,22 @@ export function createApp(options: AppOptions = {}) {
         businessId,
         input.reason,
       );
+      if (input.status === 'REJECTED') {
+        const owners = await rows<{ user_id: string }>(
+          db,
+          "SELECT m.user_id FROM seven.memberships m JOIN seven.roles r USING(role_id) WHERE m.business_id=$1 AND m.is_active AND r.role_code='BUSINESS_OWNER'",
+          [businessId],
+        );
+        const business = await S.businessProjection(db, businessId);
+        for (const owner of owners)
+          await S.notify(
+            db,
+            owner.user_id,
+            'Your 7EVEN business application needs changes',
+            `We could not approve ${business?.businessName ?? 'your business'} yet. Review note: ${input.reason} You can contact 7EVEN support if you need help with the next steps.`,
+            '/business',
+          );
+      }
       return S.businessProjection(db, businessId);
     });
   });
@@ -2093,11 +2411,24 @@ export function createApp(options: AppOptions = {}) {
     requireRole(actor, ['ADMIN']);
     const input = parse(C.subaccountInput, req);
     const adapter = providerFor(provider, input.provider);
-    const verified = await adapter.subaccount(input.subaccountCode);
-    if (String(verified.subaccount_id) !== input.subaccountCode)
-      return fail(409, 'SUBACCOUNT_MISMATCH', 'Provider did not verify this business subaccount.');
+    const verified = (input.provider === 'opay'
+      ? {
+          merchant_id: process.env.OPAY_SANDBOX_MERCHANT_ID,
+          currency: 'NGN',
+          country: 'NG',
+          active: true,
+          sandbox: true,
+        }
+      : await adapter.subaccount(input.subaccountCode)) as Record<string, unknown>;
+    if (
+      input.provider === 'opay'
+        ? adapter.mode !== 'opay' || input.subaccountCode !== process.env.OPAY_SANDBOX_MERCHANT_ID
+        : String(verified.subaccount_id) !== input.subaccountCode
+    )
+      return fail(409, 'SUBACCOUNT_MISMATCH', 'Provider did not verify this business payment account.');
     if (
       adapter.mode !== 'mock' &&
+      input.provider !== 'opay' &&
       (!/^\d{10}$/.test(String(verified.account_number ?? '')) ||
         (verified.currency && verified.currency !== 'NGN') ||
         (verified.country && verified.country !== 'NG') ||
@@ -2231,6 +2562,29 @@ export function createApp(options: AppOptions = {}) {
   mountDemoMarketplace(app, pool, actorFor, environment);
   mountAdminRecords(app, { pool, actor: actorFor });
   mountBusinessMedia(app, { pool, actor: actorFor });
+  mountStayInventory(app, { pool, actor: actorFor, mutate });
+  mountStayBooking(app, { pool, mutate }, environment === 'production');
+  mountBookingRequests(app, { pool, actor: actorFor, mutate });
+  app.use(async (req, res, next) => {
+    if (!isCustomerProfileMediaRoute(req.path)) return next();
+    try {
+      actorFor(res);
+    } catch (error) {
+      return next(error);
+    }
+    try {
+      if (await customerProfileMediaSchemaIsReady(pool)) return next();
+    } catch {
+      // Treat missing or incomplete media schema as unavailable; do not leak database errors.
+    }
+    return res.status(503).json({
+      error: {
+        code: 'PROFILE_MEDIA_SCHEMA_NOT_READY',
+        message: 'Profile photos are temporarily unavailable while secure storage is being prepared.',
+      },
+    });
+  });
+  mountCustomerProfileMedia(app, { pool, actor: actorFor });
   mountCreatorArtworks(app, { pool, actor: actorFor });
   mountCreatorArtworkRights(app, { pool, actor: actorFor });
   mountCreatorArtworkRightsDocuments(app, { pool, actor: actorFor });

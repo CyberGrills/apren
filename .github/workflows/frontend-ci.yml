@@ -1,8 +1,8 @@
 name: Frontend CI
 
 on:
+  # Run for stacked PRs too; their base can be a release or feature branch.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -41,8 +41,14 @@ jobs:
       - name: Run automated tests
         run: npm test
 
+      - name: Lint frontend and browser tests
+        run: npx biome lint frontend/src tests/browser --max-diagnostics=500
+
       - name: Run browser route, responsive, and accessibility tests
         run: npm run test:browser
 
       - name: Build production frontend
         run: npm run build
+
+      - name: Verify production demo redirects
+        run: npm run test:browser:production

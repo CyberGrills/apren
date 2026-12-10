@@ -1,42 +1,13 @@
 .brand-intro {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1201;
   display: grid;
   place-items: center;
   background: var(--paper);
   color: var(--accent);
   pointer-events: none;
-  animation: brand-intro-fade 180ms ease 800ms both;
-}
-
-.brand-intro .brand {
-  color: inherit;
-  width: clamp(7rem, 20vw, 11rem);
-  height: auto;
-  max-height: 40vh;
-}
-
-.brand-intro .brand-stroke-first,
-.brand-intro .brand-stroke-second {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: brand-intro-stroke 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.brand-intro .brand-stroke-second {
-  animation-delay: 320ms;
-}
-
-@keyframes brand-intro-stroke {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10%, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  animation: brand-intro-fade 180ms ease 1.35s both;
 }
 
 @keyframes brand-intro-fade {
@@ -54,8 +25,258 @@
     animation: none;
   }
 
-  .brand-intro .brand-stroke-first,
-  .brand-intro .brand-stroke-second {
+}
+
+
+/* Route loading reuses the opening splash without its auto-dismiss. */
+.brand-intro-persistent {
+  animation: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-intro-persistent {
+    display: grid;
+  }
+}
+
+
+/* Inline loading keeps the exact opening mark animation without covering the page. */
+.brand-intro-inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+  animation: none;
+  vertical-align: middle;
+}
+
+.brand-intro-inline .brand {
+  width: 1.8rem;
+  max-height: 2.25rem;
+}
+
+.seven-loading-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+
+.seven-loading-inline .brand-intro-inline {
+  flex: 0 0 auto;
+}
+
+
+/* Draw the 7EVEN mark itself with the active seasonal Neo accent. */
+.seven-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-block-size: 100dvh;
+  padding: 1.25rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--season-accent) 12%, transparent), transparent 58%),
+    var(--paper);
+  color: var(--season-accent);
+}
+
+.seven-loading-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.5rem;
+}
+
+.seven-loading-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(3.5rem, 18vw, 5.25rem);
+  aspect-ratio: 184 / 214;
+  color: var(--season-accent);
+  filter: drop-shadow(0 0 0.8rem color-mix(in srgb, var(--season-accent) 30%, transparent));
+}
+
+.seven-loading-mark .brand,
+.seven-loading-draw {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 38vh;
+  color: inherit;
+}
+
+.seven-loading-stack {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.seven-loading-stack .brand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translateY(18px) scale(0.72);
+  transform-origin: center;
+  filter: drop-shadow(0 0 0.35rem color-mix(in srgb, var(--season-accent) 35%, transparent));
+  animation: seven-stack-pop 720ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+.seven-loading-stack .brand:nth-child(1) {
+  z-index: 1;
+  --seven-stack-y: 13px;
+  --seven-stack-opacity: 0.42;
+  animation-delay: 360ms;
+}
+
+.seven-loading-stack .brand:nth-child(2) {
+  z-index: 2;
+  --seven-stack-y: 6px;
+  --seven-stack-opacity: 0.68;
+  animation-delay: 500ms;
+}
+
+.seven-loading-stack .brand:nth-child(3) {
+  z-index: 3;
+  --seven-stack-y: -1px;
+  --seven-stack-opacity: 1;
+  animation-delay: 640ms;
+}
+
+.seven-loading-draw {
+  overflow: visible;
+  opacity: 1;
+  animation: seven-draw-fade 1.35s ease-out 1 forwards;
+}
+
+.seven-loading-draw path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 20;
+  stroke-linecap: square;
+  stroke-linejoin: bevel;
+  stroke-dasharray: 620;
+  stroke-dashoffset: 620;
+  filter: drop-shadow(0 0 5px currentColor);
+  animation: seven-logo-trace 1.2s cubic-bezier(0.42, 0, 0.22, 1) 1 forwards;
+}
+
+.seven-loading-draw .seven-loading-draw-second {
+  stroke-dasharray: 470;
+  stroke-dashoffset: 470;
+  animation-delay: 140ms;
+}
+
+.seven-loading-inline .seven-loading-mark {
+  width: 1.65rem;
+  flex: 0 0 auto;
+}
+
+.seven-loading-inline .seven-loading-draw path {
+  animation-duration: 1.2s;
+}
+
+.seven-skeleton {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0.75rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--season-accent) 11%, var(--surface));
+}
+
+.seven-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--season-accent) 15%, transparent), transparent);
+  animation: seven-neo-shimmer 1.9s ease-in-out infinite;
+}
+
+@keyframes seven-logo-trace {
+  from { stroke-dashoffset: 620; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes seven-draw-fade {
+  0%, 82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes seven-stack-pop {
+  0% { opacity: 0; transform: translateY(18px) scale(0.72); }
+  62% { opacity: var(--seven-stack-opacity); transform: translateY(calc(var(--seven-stack-y) - 3px)) scale(1.13); }
+  100% { opacity: var(--seven-stack-opacity); transform: translateY(var(--seven-stack-y)) scale(1); }
+}
+
+@keyframes seven-neo-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seven-loading-draw {
+    display: none;
     animation: none;
   }
+  .seven-loading-stack .brand {
+    animation: none;
+    opacity: var(--seven-stack-opacity, 1);
+    transform: translateY(var(--seven-stack-y, 0)) scale(1);
+  }
+  .seven-skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
+ 
+.seven-loading-cards {
+  align-items: start;
+}
+
+.seven-skeleton-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.seven-skeleton-image {
+  width: 100%;
+  aspect-ratio: 1.4;
+  border-radius: 0;
+}
+
+.seven-skeleton-copy {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seven-skeleton {
+    background: #292f2b;
+  }
+}
+
+.seven-loading-compact {
+  min-height: 1.75rem;
+  padding: 0.25rem;
 }

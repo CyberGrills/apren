@@ -65,12 +65,28 @@ export async function paymentOptions(
         Number(a.payment_provider_id) === providerIds[id] &&
         Number(a.execution_mode_id) === modeFor(id),
     );
+  const production = process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : process.env.NODE_ENV === 'production';
+  const sandboxTester = Boolean(await one(
+    pool,
+    'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+    [actor.id],
+  ));
+  const productionDemoAllowed = production &&
+    process.env.OPAY_SANDBOX_PRODUCTION_DEMO === 'true' &&
+    sandboxTester &&
+    source instanceof ProviderRegistry &&
+    source.available('opay');
   const existing = await one(
     pool,
     'SELECT payment_attempt_id FROM seven.payment_attempts WHERE reservation_id=$1 ORDER BY created_at LIMIT 1',
     [r.id],
   );
-  const available = eligible(route.provider);
+  const mappedOpayEligible = !production && eligible('opay');
+  const selectedFiatProvider: PaymentProviderId =
+    productionDemoAllowed || mappedOpayEligible ? 'opay' : route.provider;
+  const available = selectedFiatProvider === 'opay'
+    ? productionDemoAllowed || mappedOpayEligible
+    : eligible(selectedFiatProvider);
   const gateway =
     source instanceof ProviderRegistry
       ? source.crypto
@@ -90,9 +106,10 @@ export async function paymentOptions(
   );
   return {
     fiat: {
-      provider: route.provider,
+      provider: selectedFiatProvider as 'opay' | 'paystack' | 'flutterwave',
       available,
       reason: available ? null : 'The business has not enabled this payment provider.',
+      sandbox: selectedFiatProvider === 'opay',
     },
     crypto: {
       available: cryptoAvailable,
@@ -106,7 +123,7 @@ export async function paymentOptions(
           ? Number(gateway.chainId)
           : Number(process.env.CRYPTO_CHAIN_ID ?? '84532'),
     },
-    routingPolicyVersion: PAYMENT_ROUTING_POLICY,
+    routingPolicyVersion: selectedFiatProvider === 'opay' ? 'opay-primary-v1' : PAYMENT_ROUTING_POLICY,
     thresholdMinor: LIGHT_PAYMENT_LIMIT_MINOR,
     existingPaymentId: existing?.payment_attempt_id ?? null,
     mode: source.mode === 'mock' ? 'mock' : 'live',
@@ -132,12 +149,25 @@ export async function checkout(
     await reservationAccess(db, actor, r);
     if (r.status !== 'HELD' || !r.holdExpiresAt || Date.parse(r.holdExpiresAt) - Date.now() < 60000)
       return fail(409, 'HOLD_EXPIRED', 'This hold is too close to expiry. Request a new quote.');
+    const production = process.env.VERCEL_ENV ? process.env.VERCEL_ENV === 'production' : process.env.NODE_ENV === 'production';
+    const sandboxTester = Boolean(await one(
+      db,
+      'SELECT tester_id FROM seven.opay_sandbox_testers WHERE user_id=$1 AND revoked_at IS NULL',
+      [actor.id],
+    ));
+    const productionDemoAllowed = production &&
+      process.env.OPAY_SANDBOX_PRODUCTION_DEMO === 'true' &&
+      sandboxTester &&
+      source instanceof ProviderRegistry &&
+      source.available('opay');
     const previous = await one(
       db,
       'SELECT * FROM seven.payment_attempts WHERE reservation_id=$1 ORDER BY created_at LIMIT 1',
       [reservationId],
     );
     if (previous) {
+      if (production && previous.provider_details?.sandboxTest === true && !productionDemoAllowed)
+        return fail(403, 'SANDBOX_ACCESS_REVOKED', 'This sandbox checkout is no longer enabled for this account.');
       const savedProvider = providerCode(previous.payment_provider_id);
       const savedMethod = savedProvider === 'crypto' ? 'USDC_BASE' : 'FIAT';
       if (savedMethod !== input.method)
@@ -155,21 +185,44 @@ export async function checkout(
       return { row: previous, dispatch: false, customer: r, providerId: savedProvider };
     }
     const route = fiatPaymentRoute(r.price.totalMinor);
-    const providerId: PaymentProviderId = input.method === 'USDC_BASE' ? 'crypto' : route.provider;
-    const mode = paymentMode(source, providerId);
     const business = await one(
       db,
       `SELECT * FROM seven.businesses WHERE business_id=$1 AND workflow_state_id=${sid('APPROVED')}`,
       [r.businessId],
     );
-    const account = business
+    const opayAccount = input.method === 'FIAT' && business
       ? await one(
           db,
           `SELECT * FROM seven.business_payment_accounts WHERE business_id=$1 AND payment_provider_id=$2 AND workflow_state_id=${sid('APPROVED')}`,
-          [r.businessId, providerIds[providerId]],
+          [r.businessId, providerIds.opay],
         )
       : null;
-    if (!account || Number(account.execution_mode_id) !== executionModeIds[mode])
+    const mappedOpayReady = Boolean(
+      !production && opayAccount &&
+      Number(opayAccount.execution_mode_id) === executionModeIds.opay &&
+      source instanceof ProviderRegistry && source.available('opay'),
+    );
+    const opayReady = productionDemoAllowed || mappedOpayReady;
+    const providerId: PaymentProviderId =
+      input.method === 'USDC_BASE' ? 'crypto' : opayReady ? 'opay' : route.provider;
+    const mode = paymentMode(source, providerId);
+    const account = providerId === 'opay'
+      ? opayAccount ?? (productionDemoAllowed ? {
+          account_code: process.env.OPAY_SANDBOX_MERCHANT_ID!,
+          revision: 0,
+          details: {},
+        } : null)
+      : business
+        ? await one(
+            db,
+            `SELECT * FROM seven.business_payment_accounts WHERE business_id=$1 AND payment_provider_id=$2 AND workflow_state_id=${sid('APPROVED')}`,
+            [r.businessId, providerIds[providerId]],
+          )
+        : null;
+    if (
+      !account ||
+      (!productionDemoAllowed && Number(account.execution_mode_id) !== executionModeIds[mode])
+    )
       return fail(
         409,
         'PAYMENTS_UNAVAILABLE',
@@ -216,12 +269,15 @@ export async function checkout(
         {
           mode,
           checkoutDispatched: true,
-          settlementAccount: account.details.settlementAccount ?? null,
-          settlementBankCode: account.details.settlementBankCode ?? null,
+          sandboxTest: mode === 'opay',
+          sandboxScope: mode === 'opay' ? (productionDemoAllowed ? 'production-demo-allowlist' : 'non-production') : null,
+          testAccountId: productionDemoAllowed ? actor.id : null,
+          settlementAccount: account.details?.settlementAccount ?? null,
+          settlementBankCode: account.details?.settlementBankCode ?? null,
         },
         providerIds[providerId],
         providerId === 'crypto' ? 2 : 1,
-        route.policyVersion,
+        providerId === 'opay' ? 'opay-primary-v1' : route.policyVersion,
         providerId === 'crypto' ? `/checkout/crypto/${id}` : null,
       ],
     ))!;
@@ -306,6 +362,7 @@ export async function applyReceipt(
   if (!p) return fail(404, 'PAYMENT_NOT_FOUND', 'The payment reference is not recognized.');
   if (Number(p.payment_provider_id) !== providerIds[providerId])
     return fail(409, 'WRONG_PROVIDER', 'The receipt belongs to another provider.');
+  const sandboxTest = p.provider_details?.sandboxTest === true;
   if (
     providerId === 'crypto' &&
     (await one(
@@ -387,7 +444,7 @@ export async function applyReceipt(
         p.routing_policy_version,
       ],
     );
-    if (receipt.currency === 'NGN') {
+    if (receipt.currency === 'NGN' && !sandboxTest) {
       await moneyJournal(
         db,
         `receipt:${providerId}:${receipt.id}`,
@@ -424,7 +481,7 @@ export async function applyReceipt(
       }),
     ],
   );
-  if (receipt.currency === 'NGN') {
+  if (receipt.currency === 'NGN' && !sandboxTest) {
     const amount = BigInt(receipt.amountMinor);
     const commission = matched ? BigInt(p.commission_minor) : 0n;
     const postings =
@@ -476,7 +533,7 @@ export async function applyReceipt(
   );
   // Attribute only provider-verified, amount-matched, in-time hotel confirmations.
   // Browser telemetry cannot create this outcome event.
-  if (valid && matched) {
+  if (valid && matched && !sandboxTest) {
     const recovery = await one<{
       session_id: string | null;
       offering_id: string;
@@ -505,7 +562,7 @@ export async function applyReceipt(
     db,
     actor,
     r.businessId,
-    valid ? 'payment.verified' : 'payment.review_required',
+    valid ? (sandboxTest ? 'payment.sandbox_verified' : 'payment.verified') : 'payment.review_required',
     p.payment_attempt_id,
   );
   await notify(
@@ -513,9 +570,11 @@ export async function applyReceipt(
     r.customerId,
     valid ? 'Payment confirmed' : 'Your payment needs review',
     valid
-      ? providerId === 'crypto'
-        ? 'Your reservation is confirmed. USDC was delivered to the business wallet.'
-        : 'Your reservation is confirmed. Bank settlement is tracked separately.'
+      ? sandboxTest
+        ? 'Your OPay sandbox test payment is verified. No real money was collected.'
+        : providerId === 'crypto'
+          ? 'Your reservation is confirmed. USDC was delivered to the business wallet.'
+          : 'Your reservation is confirmed. Bank settlement is tracked separately.'
       : 'We received a payment record but could not allocate this reservation. The team must review it.',
   );
   return (await paymentProjection(db, p.payment_attempt_id))!;

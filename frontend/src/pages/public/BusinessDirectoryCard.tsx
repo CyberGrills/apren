@@ -1,5 +1,6 @@
 import type { DirectoryKind, DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { OfflineSaveButton } from '../../components/OfflineSaveButton.tsx';
+import { BusinessBookingActions } from './BusinessBookingActions.tsx';
 
 export interface BusinessDirectoryProfile {
   id: string;
@@ -18,6 +19,10 @@ export interface BusinessDirectoryProfile {
   listingStatus: 'DIRECTORY_ONLY';
   bookable: false;
   hasPublishedOffering: boolean;
+  contactPhone?: string | null;
+  contactWhatsapp?: string | null;
+  contactEmail?: string | null;
+  websiteUrl?: string | null;
 }
 
 const categoryLabel: Record<DirectoryKind, string> = {
@@ -47,7 +52,7 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
   return (
     <article className="seven-directory-card seven-business-directory-card">
       {profile.photos?.length ? (
-        <div className="seven-business-photo-gallery" aria-label={`${profile.name} photo gallery`}>
+        <section className="seven-business-photo-gallery" aria-label={`${profile.name} photo gallery`}>
           <div className="seven-directory-image-link">
             <img
               src={profile.photos[0]?.imageUrl}
@@ -63,7 +68,7 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
               <img key={photo.imageUrl} src={photo.imageUrl} alt={photo.altText} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
             ))}
           </div>}
-        </div>
+        </section>
       ) : profile.imageUrl ? (
         <div className="seven-directory-image-link">
           <img
@@ -98,15 +103,21 @@ export function BusinessDirectoryCard({ profile }: { profile: BusinessDirectoryP
         <p className="seven-directory-description">
           {profile.description ?? 'Original profile details are being restored from the submitted business record.'}
         </p>
+        <BusinessBookingActions business={{
+          id: profile.id,
+          name: profile.name,
+          category: profile.kind,
+          city: profile.city,
+          state: profile.state ?? 'Nigeria',
+          websiteUrl: profile.websiteUrl,
+        }} />
         {profile.kind === 'STAY' && profile.verificationStatus === 'REVIEW_REQUIRED' && (
           <p className="seven-business-directory-warning">
             Property evidence requires review. This is not a verified 7even stay.
           </p>
         )}
         <p className="seven-directory-disclaimer">
-          {profile.hasPublishedOffering
-            ? 'This directory card cannot start a booking. Current authoritative inventory must still pass the server-side eligibility check.'
-            : 'No published offering is attached to this business yet. Booking is disabled.'}
+          Request through 7EVEN using the button above. The business must confirm availability, final price, and terms before payment.
         </p>
       </div>
     </article>

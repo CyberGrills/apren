@@ -3,11 +3,10 @@ import { Compass, Hotel, Search, SlidersHorizontal, Utensils } from 'lucide-reac
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { StateCityFields } from '../../components/LocationFields.tsx';
-import { GoogleMapsScene } from '../../components/GoogleMapsScene.tsx';
-import { ScrollPilotScene } from '../../components/ScrollPilotScene.tsx';
 import {
   EmptyState,
   ErrorNotice,
+  ListingSkeletons,
   Loading,
   OfferingCard,
   useFeedback,
@@ -20,7 +19,8 @@ import { addCalendarDays } from '../../lib/datePicker.ts';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
 import { BusinessDirectoryCard, type BusinessDirectoryProfile } from './BusinessDirectoryCard.tsx';
 import { DirectoryListingCard } from './DirectoryListingCard.tsx';
-import type { DirectoryListing } from '../../lib/nigeriaDirectory.ts';
+import { sevenPartnerDirectoryListings, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
+import { IbomFestivalEvents } from './IbomFestivalEvents.tsx';
 
 export function ExplorePage() {
   const [params, setParams] = useSearchParams();
@@ -82,10 +82,12 @@ export function ExplorePage() {
   const directoryListings = useMemo(() => {
     const state = params.get('state')?.trim().toLocaleLowerCase('en-NG') ?? '';
     const city = params.get('city')?.trim().toLocaleLowerCase('en-NG') ?? '';
-    // Hotel source leads remain excluded from Explore. Stay discovery is limited to
-    // canonical business profiles and separately published 7even offerings.
-    if (kind === 'STAY') return [];
-    return (directoryData?.listings ?? []).filter((listing) => {
+    // Stay discovery only includes the two partner profiles with supplied details.
+    // Other source-directory records remain in their existing dining/experience flows.
+    const candidates = kind === 'STAY'
+      ? sevenPartnerDirectoryListings
+      : (directoryData?.listings ?? []);
+    return candidates.filter((listing) => {
       if (listing.kind !== kind) return false;
       if (state && listing.state.toLocaleLowerCase('en-NG') !== state) return false;
       if (city && !listing.city.toLocaleLowerCase('en-NG').includes(city)) return false;
@@ -183,6 +185,7 @@ export function ExplorePage() {
             </button>
           ))}
         </nav>
+        {kind === 'EXPERIENCE' && <IbomFestivalEvents />}
         <div className="explore-filter-toolbar">
           <span>{language === 'pcm' ? 'Search by location and date, then adjust wetin you need.' : 'Search by destination and dates, then refine your results.'}</span>
           <button
@@ -271,10 +274,10 @@ export function ExplorePage() {
                   name="rooms"
                   type="number"
                   min={1}
-                  max={100}
+                  max={20}
                   step={1}
                   required
-                  defaultValue={params.get('rooms') ?? '1'}
+                  defaultValue={params.get('rooms') && Number(params.get('rooms')) >= 1 && Number(params.get('rooms')) <= 20 ? params.get('rooms')! : '1'}
                 />
               </div>
             </>
@@ -283,20 +286,10 @@ export function ExplorePage() {
             <Search size={17} aria-hidden="true" /> {language === 'pcm' ? 'Find places' : 'Find places'}
           </button>
         </form>
-        {isStaySearch && (
-          <a className="explore-skip-results" href="#explore-results-region">
-            {language === 'pcm'
-              ? 'Skip map and pilot; make I see places to stay'
-              : 'Skip map and pilot; go straight to stay results'}
-          </a>
-        )}
-        {isStaySearch && <GoogleMapsScene />}
-        {isStaySearch && <ScrollPilotScene />}
         <section
           id="explore-results-region"
           className="explore-results-region"
           tabIndex={-1}
-          role="region"
           aria-label="Search results"
         >
           <div className="explore-results-heading">
@@ -311,7 +304,7 @@ export function ExplorePage() {
               {language === 'pcm' ? 'These listings come from 7even. Confirm room availability, final price and capacity before you book.' : 'Listings are shown from 7even inventory. Room availability, final price and capacity must be confirmed before booking.'}
             </span>
           </div>
-        {loading && <Loading />}
+        {loading && <ListingSkeletons count={3} />}
         {error && <ErrorNotice message={error} retry={reload} />}
         {directoryError && (
           <div className="seven-api-unavailable seven-directory-api-note" role="status">
@@ -321,9 +314,7 @@ export function ExplorePage() {
             </button>
           </div>
         )}
-        {directoryLoading && (
-          <p className="seven-directory-loading" role="status">Loading additional business listings…</p>
-        )}
+        {directoryLoading && <Loading inline label="Loading additional business listings" />}
         {directoryProfiles.length > 0 && (
           <section className="explore-results" aria-labelledby="explore-business-profiles-title">
             <div className="explore-results-heading">
@@ -341,9 +332,9 @@ export function ExplorePage() {
           <section className="explore-results" aria-labelledby="explore-source-listings-title">
             <div className="explore-results-heading">
               <h2 id="explore-source-listings-title">
-                {kind === 'DINING' ? 'Dining around you' : 'Things to explore'}
+                {kind === 'STAY' ? 'Featured hotel partners' : kind === 'DINING' ? 'Dining around you' : 'Things to explore'}
               </h2>
-              <span>Source-backed directory listings · confirm details with each venue</span>
+              <span>{kind === 'STAY' ? 'Partner hotel profiles · book directly with the property' : 'Source-backed directory listings · confirm details with each venue'}</span>
             </div>
             <div className="explore-grid">
               {directoryListings.map((listing) => (

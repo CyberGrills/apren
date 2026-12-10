@@ -2892,6 +2892,19 @@
   font-size: .68rem;
   line-height: 1.5;
 }
+.seven-directory-source-freshness {
+  margin: .55rem 0 0;
+  color: var(--muted);
+  font-size: .7rem;
+  line-height: 1.55;
+}
+.seven-directory-source-freshness strong {
+  color: var(--accent);
+}
+.seven-directory-source-freshness.is-stale strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 @keyframes seven-directory-enter {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -3465,5 +3478,395 @@
 @media (prefers-reduced-motion: reduce) {
   .explore-skip-results {
     transition: none;
+  }
+}
+
+
+/* Appearance controls */
+.appearance-mode-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1.25rem;
+}
+.appearance-mode-option {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-height: 118px;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.appearance-mode-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface-subtle);
+}
+.appearance-mode-option strong { font-size: 0.9rem; }
+.appearance-mode-option small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+.appearance-mode-selected {
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .appearance-mode-options { grid-template-columns: 1fr; }
+  .appearance-mode-option { min-height: 0; }
+}
+
+
+/* 7EVEN social profile links */
+.seven-social-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  margin-top: 2.2rem;
+  padding-top: 1.4rem;
+}
+.seven-social-heading {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.seven-social-list {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.seven-social-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+.seven-social-list a:hover,
+.seven-social-list a:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--public-panel);
+  outline-offset: 3px;
+}
+.seven-social-list svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+}
+.seven-social-links-compact {
+  display: block;
+  margin-top: 1.1rem;
+  padding-top: 0.85rem;
+}
+.seven-social-links-compact .seven-social-heading {
+  margin-bottom: 0.6rem;
+  font-size: 0.6rem;
+}
+.seven-social-links-compact .seven-social-list {
+  gap: 0.45rem;
+}
+.seven-social-links-compact .seven-social-list a {
+  justify-content: center;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+}
+.seven-social-links-compact .seven-social-list a span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 700px) {
+  .seven-social-links {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .seven-social-list {
+    flex-wrap: wrap;
+  }
+}
+
+.business-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+.business-booking-actions .btn {
+  min-height: 44px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.78rem;
+}
+.business-booking-website {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-underline-offset: 4px;
+}
+.business-booking-site-email,
+.business-booking-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+.business-booking-site-email a {
+  color: var(--ink);
+}
+.offering-booking-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: fit-content;
+  margin-top: 0.9rem;
+  text-decoration: none;
+}
+.seven-business-directory-photo-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  padding: 1rem;
+  background: var(--season-surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+.seven-directory-facilities,
+.seven-directory-purpose {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--surface);
+}
+.seven-directory-facilities h4,
+.seven-directory-purpose strong {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+.seven-directory-facilities ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.seven-directory-facilities li {
+  padding: 0.38rem 0.6rem;
+  border-radius: 999px;
+  background: var(--season-surface);
+  color: var(--ink);
+  font-size: 0.74rem;
+}
+.seven-directory-purpose p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.seven-directory-purpose p + p { margin-top: 0.75rem; }
+
+
+/* Hotel discovery cards: swipe-friendly, accessible image gallery and clear rate hierarchy. */
+.seven-directory-gallery {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+.seven-directory-gallery .seven-directory-image-link {
+  aspect-ratio: 16 / 10;
+}
+.seven-directory-gallery-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 50%;
+  color: #1c261f;
+  background: rgb(255 253 248 / 94%);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 16%);
+  transform: translateY(-50%);
+}
+.seven-directory-gallery-arrow.is-previous { left: 0.7rem; }
+.seven-directory-gallery-arrow.is-next { right: 0.7rem; }
+.seven-directory-gallery-count {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.7rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 99px;
+  color: #fff;
+  background: rgb(20 25 21 / 72%);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+.seven-directory-price-summary {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.85rem 0;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.seven-directory-price-summary > span {
+  color: var(--muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.seven-directory-price-summary > strong {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.seven-directory-price-summary > small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .explore-page { padding-block: 2rem 4rem; }
+  .explore-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .seven-directory-card-body { padding: 1rem; }
+  .seven-directory-gallery .seven-directory-image-link { aspect-ratio: 16 / 10; }
+}
+
+
+/* 7EVEN hotel directory cards: tighter image proportions, consistent grid alignment,
+   and a calmer compact layout across desktop, tablet and phone widths. */
+.seven-directory-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  align-items: stretch;
+  gap: clamp(0.8rem, 1.5vw, 1.15rem);
+}
+.seven-directory-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  border-radius: 14px;
+}
+.seven-directory-gallery,
+.seven-directory-card > .seven-directory-image-link {
+  aspect-ratio: 1.9 / 1;
+  min-height: 0;
+}
+.seven-directory-gallery .seven-directory-image-link {
+  aspect-ratio: auto;
+  height: 100%;
+}
+.seven-directory-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(0.85rem, 1.2vw, 1.05rem);
+}
+.seven-directory-card-meta {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+.seven-directory-card h3 {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.seven-directory-description {
+  display: -webkit-box;
+  min-height: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.seven-directory-source-freshness {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.seven-directory-card-body > .seven-directory-disclaimer {
+  margin-top: auto;
+}
+@media (min-width: 1200px) {
+  .seven-directory-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .seven-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .seven-directory-gallery,
+  .seven-directory-card > .seven-directory-image-link {
+    aspect-ratio: 1.65 / 1;
+  }
+  .seven-directory-card-body {
+    padding: 0.75rem;
+  }
+  .seven-directory-card-meta {
+    font-size: 0.62rem;
+  }
+  .seven-directory-card h3 {
+    font-size: 0.93rem;
+  }
+}
+@media (max-width: 480px) {
+  .seven-directory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seven-directory-page .seven-directory-card {
+    width: min(100%, 560px);
+    margin-inline: auto;
+  }
+  .seven-directory-gallery,
+  .seven-directory-card > .seven-directory-image-link {
+    aspect-ratio: 1.9 / 1;
   }
 }

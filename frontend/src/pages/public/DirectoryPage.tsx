@@ -8,10 +8,12 @@ import {
   directoryKindLabels,
   directoryListingMatchKey,
   listingsForKind,
+  sevenPartnerDirectoryListings,
   type NigeriaStateDirectory,
   nigeriaStateDirectories,
 } from '../../lib/nigeriaDirectory.ts';
 import { BusinessDirectoryCard, type BusinessDirectoryProfile } from './BusinessDirectoryCard.tsx';
+import { Loading } from '../../components/ui.tsx';
 import { DirectoryListingCard } from './DirectoryListingCard.tsx';
 import { PublicFooter, PublicHeader } from './PublicShell.tsx';
 
@@ -55,9 +57,12 @@ export function DirectoryPage() {
   const listings = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('en-NG');
     const liveListings = directoryData?.listings ?? [];
-    // Static hotel leads must never bypass the database's HIDDEN status.
-    // Static non-hotel references remain directory-only fallback content.
-    const staticFallback = listingsForKind(kind).filter((listing) => listing.kind !== 'STAY');
+    // Unverified static hotel leads must never bypass the database's HIDDEN status.
+    // The two explicit partner profiles below are separately sourced and stay directory-only.
+    const staticFallback = [
+      ...listingsForKind(kind).filter((listing) => listing.kind !== 'STAY'),
+      ...sevenPartnerDirectoryListings.filter((listing) => kind === 'ALL' || listing.kind === kind),
+    ];
     const sourceListings = directoryData
       ? [
           ...liveListings,
@@ -184,11 +189,7 @@ export function DirectoryPage() {
               </button>
             </div>
           )}
-          {directoryLoading && (
-            <p className="seven-directory-loading" role="status">
-              Loading business profiles and directory sources…
-            </p>
-          )}
+          {directoryLoading && <Loading inline label="Loading business profiles and directory sources" />}
         </section>
 
         {businessProfiles.length > 0 && (

@@ -1,4 +1,5 @@
 import { ErrorPopup } from './Feedback.tsx';
+import { Brand } from './Brand.tsx';
 export { useFeedback, SuccessNotice } from './Feedback.tsx';
 import type { Offering } from '@7even/contracts';
 import { formatMoney } from '@7even/engine';
@@ -63,11 +64,55 @@ export function EmptyState({
 export function ErrorNotice({ message, retry }: { message: string; retry?: () => void }) {
   return <ErrorPopup message={message} retry={retry} />;
 }
-export function Loading() {
+export function Loading({ inline = false, fullscreen = false, label = 'Loading 7even' }: { inline?: boolean; fullscreen?: boolean; label?: string }) {
   return (
-    <p className="loading-state" role="status">
-      <span className="loading-dot" /> Loading…
-    </p>
+    <div
+      className={fullscreen ? 'seven-loading seven-loading-screen' : `seven-loading seven-loading-inline${inline ? ' seven-loading-compact' : ''}`}
+      role="status"
+      aria-label={label}
+      aria-live="polite"
+    >
+      <span className="seven-loading-mark" aria-hidden="true">
+        <svg className="seven-loading-draw" viewBox="0 0 184 214" focusable="false" aria-hidden="true">
+          <title>7EVEN loading mark</title>
+          <path className="seven-loading-draw-first" d="M8 12H174L73.5 204" />
+          <path className="seven-loading-draw-second" d="M20 49H132L35.5 204" />
+        </svg>
+        <span className="seven-loading-stack">
+          <Brand compact />
+          <Brand compact />
+          <Brand compact />
+        </span>
+      </span>
+      <span className="sr-only">{label}…</span>
+    </div>
+  );
+}
+export function Skeleton({ className = '', width, height }: { className?: string; width?: string; height?: string }) {
+  return (
+    <span
+      className={`seven-skeleton ${className}`.trim()}
+      style={{ width, height }}
+      aria-hidden="true"
+    />
+  );
+}
+const listingSkeletonKeys = ['listing-a', 'listing-b', 'listing-c', 'listing-d', 'listing-e', 'listing-f'];
+export function ListingSkeletons({ count = 3 }: { count?: number }) {
+  return (
+    <div className="explore-grid seven-loading-cards" role="status" aria-label="Loading listings" aria-live="polite" aria-busy="true">
+      {listingSkeletonKeys.slice(0, Math.max(0, count)).map((key) => (
+        <article className="seven-skeleton-card" key={key}>
+          <Skeleton className="seven-skeleton-image" />
+          <div className="seven-skeleton-copy">
+            <Skeleton width="38%" height="0.65rem" />
+            <Skeleton width="76%" height="1.1rem" />
+            <Skeleton width="52%" height="0.7rem" />
+            <Skeleton width="30%" height="0.85rem" />
+          </div>
+        </article>
+      ))}
+    </div>
   );
 }
 export function Money({ minor, currency = 'NGN' }: { minor: string; currency?: string }) {
@@ -212,10 +257,16 @@ export function OfferingCard({ offering }: { offering: Offering }) {
             Illustrative listing only. This place is not available to book through 7even.
           </p>
         ) : (
-          <div className="offering-price">
-            <Money minor={offering.priceMinor} />
-            <span>/ {offering.unitLabel}</span>
-          </div>
+          <>
+            <div className="offering-price">
+              <Money minor={offering.priceMinor} />
+              <span>/ {offering.unitLabel}</span>
+            </div>
+            <Link className="btn btn-primary offering-booking-cta" to={to}>
+              {offering.kind === 'STAY' ? 'Check availability' : 'Book now'}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </>
         )}
       </div>
     </article>

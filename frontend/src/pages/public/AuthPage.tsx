@@ -6,7 +6,7 @@ import {
   AuthenticationOptions,
   socialErrorMessage,
 } from '../../components/AuthenticationOptions.tsx';
-import { ErrorNotice, Field, useFeedback } from '../../components/ui.tsx';
+import { ErrorNotice, Field } from '../../components/ui.tsx';
 import { useSession } from '../../context/SessionContext.tsx';
 import { safeWorkspaceReturnTo } from '../../lib/workspaceNavigation.ts';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
@@ -37,7 +37,6 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
   const language = useSevenLanguage();
   const pcm = !workspace && language === 'pcm';
   const { login, register, session, loading: sessionLoading } = useSession();
-  const { showSuccess, showError } = useFeedback();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -75,7 +74,21 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
   useEffect(() => {
     const authError = params.get('authError');
     if (!authError) return;
-    showError(socialErrorMessage(authError));
+    // A callback can set the session cookie before a later transaction/response
+    // failure sends the browser back to /login. A valid session is authoritative:
+    // do not leave a stale OAuth error dialog over the authenticated workspace.
+    if (session?.user && authError === 'failed') {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete('authError');
+          return next;
+        },
+        { replace: true },
+      );
+      return;
+    }
+    setError(socialErrorMessage(authError));
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -84,7 +97,7 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
       },
       { replace: true },
     );
-  }, [params, setParams, showError]);
+  }, [params, setParams, session?.user]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,12 +110,6 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
       if (registration)
         await register(String(form.get('displayName') ?? '').trim(), email, password);
       else await login(email, password);
-      showSuccess(
-        registration
-          ? 'Your 7even account is ready.'
-          : 'Your account is ready to use on this device.',
-        registration ? 'Account created.' : 'Signed in.',
-      );
       navigate(returnTo, { replace: true });
     } catch (cause) {
       setError(
@@ -187,10 +194,7 @@ export function AuthPage({ mode, workspace }: { mode: 'login' | 'register'; work
             admin={admin}
             busy={busy}
             setBusy={setBusy}
-            onAuthenticated={() => {
-              showSuccess('Your account is ready to use on this device.', 'Signed in.');
-              navigate(returnTo, { replace: true });
-            }}
+            onAuthenticated={() => navigate(returnTo, { replace: true })}
           />
           <form onSubmit={submit}>
             {registration && (

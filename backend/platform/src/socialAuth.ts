@@ -141,7 +141,15 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
   const origin = canonicalOrigin(publicOrigin);
   if (environment === 'production' && origin.protocol !== 'https:') throw new Error('Social sign-in requires HTTPS in production.');
   const callbackUri = (provider: SocialProviderId): string => `${publicOrigin}/api/auth/social/${provider}/callback`;
-  const cookieOptions = { httpOnly: true, secure: origin.protocol === 'https:', sameSite: origin.protocol === 'https:' ? 'none' as const : 'lax' as const, path: '/api/auth/social', maxAge: 10 * 60 * 1000 };
+  const cookieOptions = (provider: SocialProviderId) => ({
+    httpOnly: true,
+    secure: origin.protocol === 'https:',
+    // Google returns through a top-level GET, for which Lax is the Safari-safe default.
+    // Apple uses cross-site form_post and therefore requires SameSite=None.
+    sameSite: origin.protocol === 'https:' && provider === 'apple' ? 'none' as const : 'lax' as const,
+    path: '/api/auth/social',
+    maxAge: 10 * 60 * 1000,
+  });
   const adapterFor = async (provider: SocialProviderId): Promise<SocialProvider> => options.providers?.[provider] ?? await configuredProvider(provider, publicOrigin) ?? fail(503, 'SOCIAL_NOT_CONFIGURED', `${provider === 'google' ? 'Google' : 'Apple'} sign-in is not available yet. Use your email and password.`);
   app.post('/api/auth/social/:provider/start', async (req, res, next: NextFunction) => {
     try {
@@ -166,7 +174,7 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
       const url = await adapter.authorizationUrl({ redirectUri: callbackUri(provider), state, nonce, codeVerifier });
       await pool.query('DELETE FROM seven.social_auth_challenges WHERE expires_at<now()-interval \'1 day\'');
       await pool.query("INSERT INTO seven.social_auth_challenges(challenge_id,state_hash,browser_hash,provider_code,nonce,code_verifier,return_path,linking_user_id,linking_session_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '10 minutes')", [randomUUID(), digestToken(state), digestToken(browser), provider, nonce, codeVerifier, returnPath, userId, sessionId]);
-      res.cookie(cookieName(state), browser, cookieOptions);
+      res.cookie(cookieName(state), browser, cookieOptions(provider));
       res.json({ data: { url } });
     } catch (error) { next(error); }
   });
@@ -180,8 +188,10 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
   });
   const callback = async (req: Request, res: Response): Promise<void> => {
     let failureReturnPath: string | undefined;
+    let stage = 'callback_received';
     try {
       const provider = providerInput.parse(req.params.provider);
+      stage = 'provider_validated';
       if ((provider === 'apple' && req.method !== 'POST') || (provider === 'google' && req.method !== 'GET')) return fail(400, 'SOCIAL_STATE_INVALID', 'Start sign-in again.');
       const input = callbackInput.parse(provider === 'apple' ? req.body : req.query);
       await rateLimitSocial(pool, 'callback', req.ip ?? 'unknown');
@@ -189,13 +199,16 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
       if (!browser || !/^[A-Za-z0-9_-]{43}$/.test(browser)) return fail(400, 'SOCIAL_STATE_INVALID', 'Start sign-in again in this browser.');
       // Consume before token exchange. Provider timeouts require a fresh flow; no code is retried.
       const challenge = await one(pool, "UPDATE seven.social_auth_challenges SET used_at=now(),updated_at=now() WHERE state_hash=$1 AND browser_hash=$2 AND provider_code=$3 AND expires_at>now() AND used_at IS NULL RETURNING *", [digestToken(input.state), digestToken(browser), provider]);
-      res.clearCookie(cookieName(input.state), cookieOptions);
+      res.clearCookie(cookieName(input.state), cookieOptions(provider));
       if (!challenge) return fail(400, 'SOCIAL_STATE_INVALID', 'This sign-in request has expired or was already used.');
+      stage = 'challenge_validated';
       failureReturnPath = safeSocialReturnPath(challenge.return_path);
       if (input.error || !input.code) return fail(401, 'SOCIAL_CANCELLED', 'Sign-in was cancelled.');
       const adapter = await adapterFor(provider);
       const identity = await adapter.exchangeAndVerify({ code: input.code, redirectUri: callbackUri(provider), nonce: challenge.nonce, codeVerifier: challenge.code_verifier });
+      stage = 'provider_verified';
       const subject = z.string().min(1).max(255).parse(identity.subject);
+      stage = 'account_transaction';
       await transaction(pool, async db => {
         // Serialize the provider identity and normalized email to prevent duplicate accounts on concurrent callbacks.
         await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`social:${provider}:${subject}`]);
@@ -230,12 +243,22 @@ export function mountSocialAuth(app: Express, options: SocialAuthOptions): void 
         await audit(db, actor, null, challenge.linking_user_id ? 'account.social_link_completed' : 'account.social_signed_in', userId);
         await options.issueSession(db, res, userId);
       });
+      stage = 'account_transaction_committed';
       const destination = new URL(safeSocialReturnPath(challenge.return_path), publicOrigin);
+      stage = 'redirecting';
       if (challenge.linking_user_id) destination.searchParams.set('authSuccess', 'linked');
       res.redirect(303, destination.pathname + destination.search + destination.hash);
     } catch (error) {
-      // Deliberately expose no token, provider response, account ID or raw error in URLs/logs.
-      const codes: Record<string, string> = { SOCIAL_EXISTING_ACCOUNT: 'existing_account', SOCIAL_ALREADY_LINKED: 'already_linked', SOCIAL_EMAIL_UNVERIFIED: 'email_unverified', SOCIAL_CANCELLED: 'cancelled', SOCIAL_REAUTHENTICATION_REQUIRED: 'reauthenticate', SOCIAL_ACCOUNT_UNAVAILABLE: 'unavailable' };
+      // Safe diagnostics only: never log OAuth codes, tokens, emails, cookies, or provider bodies.
+      console.warn(JSON.stringify({
+        event: 'seven.social_auth.callback_failed',
+        provider: req.params.provider === 'google' || req.params.provider === 'apple' ? req.params.provider : 'unknown',
+        stage,
+        errorCode: error instanceof ApiError ? error.code : 'UNEXPECTED_ERROR',
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+        requestId: res.locals.requestId,
+      }));
+      const codes: Record<string, string> = { SOCIAL_EXISTING_ACCOUNT: 'existing_account', SOCIAL_ALREADY_LINKED: 'already_linked', SOCIAL_EMAIL_UNVERIFIED: 'email_unverified', SOCIAL_CANCELLED: 'cancelled', SOCIAL_REAUTHENTICATION_REQUIRED: 'reauthenticate', SOCIAL_ACCOUNT_UNAVAILABLE: 'unavailable', SOCIAL_STATE_INVALID: 'state_invalid' };
       const code = error instanceof ApiError ? codes[error.code] ?? 'failed' : 'failed';
       const destination = new URLSearchParams({ authError: code });
       // Only the browser-bound stored attempt supplies this destination, never callback query data.
