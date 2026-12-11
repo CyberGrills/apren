@@ -152,7 +152,7 @@ test('creator API failure is announced and can be retried', async ({ page }) => 
   await expect(dialog.getByRole('button', { name: 'Try again' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Got it' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator(':focus')).toBeVisible();
+  await expect(page.locator('#main-content').first()).toBeFocused();
 });
 
 
