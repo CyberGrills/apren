@@ -138,7 +138,7 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
             Try again
           </button>
         )}
-        <button type="button" className="btn btn-primary" onClick={onClose} ref={primary}>
+        <button type="button" className="btn btn-primary" onClick={onClose} autoFocus ref={primary}>
           {feedback.kind === 'success' ? 'Continue' : 'Got it'}
         </button>
       </div>
