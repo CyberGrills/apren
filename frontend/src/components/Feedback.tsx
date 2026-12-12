@@ -71,7 +71,17 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
     return () => {
       dialog?.close();
       queueMicrotask(() => {
-        if (before?.isConnected && !before.hasAttribute('disabled')) before.focus();
+        if (before?.isConnected && !before.hasAttribute('disabled')) {
+          before.focus();
+          return;
+        }
+        // If the notice was opened before the page had a focused control (for
+        // example, during initial data loading), return focus to the main region.
+        const main = document.querySelector<HTMLElement>('#main-content');
+        if (main?.isConnected) {
+          if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+          main.focus();
+        }
       });
     };
   }, []);
@@ -128,7 +138,7 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
             Try again
           </button>
         )}
-        <button type="button" className="btn btn-primary" onClick={onClose} ref={primary}>
+        <button type="button" className="btn btn-primary" onClick={onClose} autoFocus ref={primary}>
           {feedback.kind === 'success' ? 'Continue' : 'Got it'}
         </button>
       </div>
