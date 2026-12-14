@@ -57,7 +57,7 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
   const primary = useRef<HTMLButtonElement>(null);
   const heading = useId();
   const messageId = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     const before =
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -67,6 +67,8 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
     // showModal() creates a viewport-wide ::backdrop that can obscure every workspace.
     // Keep the dialog non-modal so the page remains visible and usable behind the notice.
     dialog?.show();
+    // Focus synchronously after the dialog is shown, before paint. A passive effect
+    // can race the browser's native dialog focus handling in route-level failures.
     primary.current?.focus();
     return () => {
       dialog?.close();
