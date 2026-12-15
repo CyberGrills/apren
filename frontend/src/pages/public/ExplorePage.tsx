@@ -281,6 +281,10 @@ export function ExplorePage() {
               (position) => {
                 const next = new URLSearchParams(params);
                 next.set('kind', kind);
+                next.delete('q');
+                next.delete('location');
+                next.delete('city');
+                next.delete('state');
                 next.set('latitude', String(position.coords.latitude));
                 next.set('longitude', String(position.coords.longitude));
                 next.set('radiusMeters', '10000');
@@ -417,6 +421,7 @@ export function ExplorePage() {
                       {place.phone && <a href={`tel:${place.phone}`}>Call</a>}
                     </div>
                     <p className="public-small">Discovered online. Details may need confirmation with the venue.</p>
+                    <p className="public-small">Place data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, via Geoapify.</p>
                   </div>
                 </article>
               ))}
