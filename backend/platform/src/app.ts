@@ -642,6 +642,10 @@ export function createApp(options: AppOptions = {}) {
     };
   });
   route('get', '/discovery/search', async (req) => {
+    const forwardedIp = process.env.VERCEL
+      ? (req.get('x-vercel-forwarded-for') ?? req.get('x-forwarded-for') ?? '').split(',')[0]?.trim()
+      : undefined;
+    await rateLimitAiSearch(pool, forwardedIp || req.ip || 'unknown');
     const input = z.strictObject({
       q: z.string().trim().max(160).optional(),
       location: z.string().trim().max(200).optional(),
