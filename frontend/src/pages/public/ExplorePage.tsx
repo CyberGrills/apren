@@ -22,6 +22,29 @@ import { DirectoryListingCard } from './DirectoryListingCard.tsx';
 import { sevenPartnerDirectoryListings, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { IbomFestivalEvents } from './IbomFestivalEvents.tsx';
 
+interface ExternalDiscoveryPlace {
+  id: string;
+  name: string;
+  kind: 'STAY' | 'DINING' | 'EXPERIENCE';
+  categoryLabel: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  latitude: number;
+  longitude: number;
+  websiteUrl: string | null;
+  phone: string | null;
+  distanceMeters: number | null;
+  isSevenBusiness: false;
+  isSevenBookable: false;
+}
+interface ExternalDiscoveryResponse {
+  provider: 'geoapify' | 'unconfigured';
+  configured: boolean;
+  places: ExternalDiscoveryPlace[];
+}
+
+
 export function ExplorePage() {
   const [params, setParams] = useSearchParams();
   const language = useSevenLanguage();
@@ -61,6 +84,13 @@ export function ExplorePage() {
   query.set('page', String(page));
   query.set('kind', kind);
   const { data, loading, error, reload } = useApi<Offering[]>(`/offerings?${query}`);
+  const discoveryParams = new URLSearchParams({ kind });
+  if (params.get('q')) discoveryParams.set('q', params.get('q')!);
+  const discoveryLocation = [params.get('city'), params.get('state')].filter(Boolean).join(', ');
+  if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
+  const { data: externalDiscovery, loading: discoveryLoading, error: discoveryError, reload: reloadDiscovery } =
+    useApi<ExternalDiscoveryResponse>(`/discovery/search?${discoveryParams}`);
+
   interface ExploreDirectoryResponse {
     listings: DirectoryListing[];
     businesses?: BusinessDirectoryProfile[];
@@ -343,6 +373,42 @@ export function ExplorePage() {
           </div>
         )}
         {directoryLoading && <Loading inline label="Loading additional business listings" />}
+        {discoveryError && (
+          <div className="seven-api-unavailable" role="status">
+            <p>External place discovery is temporarily unavailable. Existing 7even listings are still shown.</p>
+            <button type="button" className="btn btn-secondary" onClick={() => void reloadDiscovery()}>Retry external search</button>
+          </div>
+        )}
+        {discoveryLoading && <Loading inline label="Discovering places beyond 7even" />}
+        {externalDiscovery && !externalDiscovery.configured && (
+          <p className="public-small" role="status">External discovery is ready to connect. Configure GEOAPIFY_API_KEY on the backend to search places beyond 7even.</p>
+        )}
+        {externalDiscovery?.places && externalDiscovery.places.length > 0 && (
+          <section className="explore-results" aria-labelledby="explore-external-results-title">
+            <div className="explore-results-heading">
+              <h2 id="explore-external-results-title">More places to discover</h2>
+              <span>Found online · not listed or bookable on 7even</span>
+            </div>
+            <div className="explore-grid">
+              {externalDiscovery.places.map((place) => (
+                <article className="external-place-card" key={place.id}>
+                  <div className="external-place-card-body">
+                    <span className="public-eyebrow">{place.categoryLabel?.split('.').join(' · ') ?? place.kind}</span>
+                    <h3>{place.name}</h3>
+                    <p>{place.address ?? [place.city, place.state].filter(Boolean).join(', ') ?? 'Location details unavailable'}</p>
+                    {place.distanceMeters !== null && <p className="public-small">{place.distanceMeters >= 1000 ? `${(place.distanceMeters / 1000).toFixed(1)} km away` : `${Math.round(place.distanceMeters)} m away`}</p>}
+                    <div className="external-place-card-links">
+                      <a href={`https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`} target="_blank" rel="noreferrer">View map</a>
+                      {place.websiteUrl && <a href={place.websiteUrl} target="_blank" rel="noreferrer">Website</a>}
+                      {place.phone && <a href={`tel:${place.phone}`}>Call</a>}
+                    </div>
+                    <p className="public-small">Discovered online. Details may need confirmation with the venue.</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
         {directoryProfiles.length > 0 && (
           <section className="explore-results" aria-labelledby="explore-business-profiles-title">
             <div className="explore-results-heading">
