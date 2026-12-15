@@ -30,6 +30,8 @@ export function ExplorePage() {
   const [startDate, setStartDate] = useState(params.get('startDate') ?? '');
   const [endDate, setEndDate] = useState(params.get('endDate') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<'location' | 'name'>(params.get('searchMode') === 'name' ? 'name' : 'location');
+  const [placeName, setPlaceName] = useState(params.get('q') ?? '');
   useEffect(() => {
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
@@ -61,7 +63,7 @@ export function ExplorePage() {
     listings: DirectoryListing[];
     businesses?: BusinessDirectoryProfile[];
   }
-  const directoryPath = `/directory?kind=${kind}&page=1&pageSize=100`;
+  const directoryPath = `/directory?kind=${kind}&page=1&pageSize=100${params.get('q') ? `&q=${encodeURIComponent(params.get('q')!)}` : ''}`;
   const {
     data: directoryData,
     loading: directoryLoading,
@@ -109,12 +111,19 @@ export function ExplorePage() {
     }
     const next = new URLSearchParams();
     next.set('kind', kind);
-    const filterKeys = isStaySearch
-      ? ['state', 'city', 'startDate', 'endDate', 'rooms']
-      : ['state', 'city', 'startDate'];
-    for (const key of filterKeys) {
-      const value = String(form.get(key) ?? '').trim();
-      if (value) next.set(key, value);
+    if (searchMode === 'name') {
+      const name = String(form.get('q') ?? '').trim();
+      if (name) next.set('q', name);
+      next.set('searchMode', 'name');
+    } else {
+      const filterKeys = isStaySearch
+        ? ['state', 'city', 'startDate', 'endDate', 'rooms']
+        : ['state', 'city', 'startDate'];
+      for (const key of filterKeys) {
+        const value = String(form.get(key) ?? '').trim();
+        if (value) next.set(key, value);
+      }
+      next.set('searchMode', 'location');
     }
     for (const key of ['amenities', 'maxBaseTotalMinor']) {
       const value = params.get(key);
@@ -234,11 +243,22 @@ export function ExplorePage() {
             <SlidersHorizontal size={17} aria-hidden="true" />
             <span>{language === 'pcm' ? 'Set your search' : 'Make it yours'}</span>
           </div>
-          <StateCityFields
-            prefix="explore"
-            initialState={params.get('state')}
-            initialCity={params.get('city') ?? ''}
-          />
+          <div className="explore-search-mode" role="group" aria-label="Search method">
+            <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
+            <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
+          </div>
+          {searchMode === 'location' ? (
+            <StateCityFields
+              prefix="explore"
+              initialState={params.get('state')}
+              initialCity={params.get('city') ?? ''}
+            />
+          ) : (
+            <div className="explore-place-name-field">
+              <label htmlFor="explore-place-name">Place or business name</label>
+              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="e.g. Four Points by Sheraton, a restaurant or gallery" maxLength={160} autoComplete="off" />
+            </div>
+          )}
           <div>
             <label htmlFor="explore-start">{isStaySearch ? (language === 'pcm' ? 'When you go enter' : 'Check-in') : 'Date'}</label>
             <input
