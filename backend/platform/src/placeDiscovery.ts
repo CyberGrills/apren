@@ -69,6 +69,16 @@ function text(value: unknown): string | null {
 function number(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
+function safeHttpUrl(value: unknown): string | null {
+  const candidate = text(value);
+  if (!candidate) return null;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 function normalizeFeature(feature: GeoapifyFeature, kind: DiscoveryKind): DiscoveredPlace | null {
   const p = feature.properties ?? {};
   const lat = number(p.lat);
@@ -82,7 +92,7 @@ function normalizeFeature(feature: GeoapifyFeature, kind: DiscoveryKind): Discov
   const raw = datasource.raw && typeof datasource.raw === 'object'
     ? datasource.raw as Record<string, unknown>
     : {};
-  const website = text(p.website) ?? text(raw.website) ?? text(raw['contact:website']);
+  const website = safeHttpUrl(p.website) ?? safeHttpUrl(raw.website) ?? safeHttpUrl(raw['contact:website']);
   const phone = text(p.contact_phone) ?? text(raw.phone) ?? text(raw['contact:phone']);
   return {
     id: placeId,
@@ -100,7 +110,7 @@ function normalizeFeature(feature: GeoapifyFeature, kind: DiscoveryKind): Discov
     phone,
     description: null,
     distanceMeters: number(p.distance),
-    sourceUrl: 'https://www.openstreetmap.org/',
+    sourceUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,
     isSevenBusiness: false,
     isSevenBookable: false,
   };
