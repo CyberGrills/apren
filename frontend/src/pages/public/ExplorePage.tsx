@@ -66,8 +66,13 @@ export function ExplorePage() {
   const discoveryParams = new URLSearchParams({ kind });
   if (params.get('q')) discoveryParams.set('q', params.get('q')!);
   const discoveryLocation = params.get('location')?.trim() || [params.get('city'), params.get('state')].filter(Boolean).join(', ');
-  const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation);
+  const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation || (params.get('latitude') && params.get('longitude')));
   if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
+  if (params.get('latitude') && params.get('longitude')) {
+    discoveryParams.set('latitude', params.get('latitude')!);
+    discoveryParams.set('longitude', params.get('longitude')!);
+    discoveryParams.set('radiusMeters', params.get('radiusMeters') ?? '10000');
+  }
   const { data: externalDiscovery, loading: discoveryLoading, error: discoveryError, reload: reloadDiscovery } =
     useApi<DiscoverySearchResponse>(`/discovery/search?${discoveryParams}`);
 
@@ -129,6 +134,8 @@ export function ExplorePage() {
       const name = String(form.get('q') ?? '').trim();
       if (name) next.set('q', name);
       next.set('searchMode', 'name');
+      const location = String(form.get('location') ?? '').trim();
+      if (location) next.set('location', location);
       for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
         const value = String(form.get(key) ?? '').trim();
         if (value) next.set(key, value);
@@ -265,6 +272,25 @@ export function ExplorePage() {
             <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
             <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
           </div>
+          <button type="button" className="btn btn-secondary explore-nearby-button" onClick={() => {
+            if (!navigator.geolocation) {
+              showError('Location access is not supported by this browser. Search by city or area instead.');
+              return;
+            }
+            navigator.geolocation.getCurrentPosition(
+              (position) => {
+                const next = new URLSearchParams(params);
+                next.set('kind', kind);
+                next.set('latitude', String(position.coords.latitude));
+                next.set('longitude', String(position.coords.longitude));
+                next.set('radiusMeters', '10000');
+                next.set('page', '1');
+                setParams(next);
+              },
+              () => showError('We could not access your location. Allow location permission or search by city or area.'),
+              { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+            );
+          }}>Near me</button>
           {searchMode === 'location' ? (
             <>
               <StateCityFields
@@ -281,6 +307,8 @@ export function ExplorePage() {
             <div className="explore-place-name-field">
               <label htmlFor="explore-place-name">Place or business name</label>
               <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="e.g. Four Points by Sheraton, a restaurant or gallery" maxLength={160} autoComplete="off" />
+              <label htmlFor="explore-name-location">Narrow by location (optional)</label>
+              <input id="explore-name-location" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="City, area or landmark" maxLength={200} autoComplete="off" />
             </div>
           )}
           <div>
