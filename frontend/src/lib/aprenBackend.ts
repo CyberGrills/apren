@@ -45,8 +45,10 @@ function readSession(): AprenAuthSession | null {
   }
 }
 function saveSession(session: AprenAuthSession | null) {
-  if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  else sessionStorage.removeItem(SESSION_KEY);
+  if (session) {
+    const expiresAt = session.expires_at ?? Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600);
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, expires_at: expiresAt }));
+  } else sessionStorage.removeItem(SESSION_KEY);
 }
 async function authRequest<T>(path: string, body: unknown): Promise<T> {
   configuration();
