@@ -62,7 +62,8 @@ export function ExplorePage() {
   query.set('pageSize', String(pageSize));
   query.set('page', String(page));
   query.set('kind', kind);
-  const { data, loading, error, reload } = useApi<Offering[]>(`/offerings?${query}`);
+  const nearbySearch = Boolean(params.get('latitude') && params.get('longitude'));
+  const { data, loading, error, reload } = useApi<Offering[]>(nearbySearch ? null : `/offerings?${query}`);
   const discoveryParams = new URLSearchParams({ kind });
   if (params.get('q')) discoveryParams.set('q', params.get('q')!);
   const discoveryLocation = params.get('location')?.trim() || [params.get('city'), params.get('state')].filter(Boolean).join(', ');
@@ -108,7 +109,7 @@ export function ExplorePage() {
     listings: DirectoryListing[];
     businesses?: BusinessDirectoryProfile[];
   }
-  const directoryPath = `/directory?kind=${kind}&page=1&pageSize=100${params.get('q') ? `&q=${encodeURIComponent(params.get('q')!)}` : ''}`;
+  const directoryPath = nearbySearch ? null : `/directory?kind=${kind}&page=1&pageSize=100${params.get('q') ? `&q=${encodeURIComponent(params.get('q')!)}` : ''}`;
   const {
     data: directoryData,
     loading: directoryLoading,
@@ -131,9 +132,11 @@ export function ExplorePage() {
     const city = params.get('city')?.trim().toLocaleLowerCase('en-NG') ?? '';
     // Stay discovery only includes the two partner profiles with supplied details.
     // Other source-directory records remain in their existing dining/experience flows.
-    const candidates = kind === 'STAY'
-      ? sevenPartnerDirectoryListings
-      : (directoryData?.listings ?? []);
+    const candidates = nearbySearch
+      ? []
+      : kind === 'STAY'
+        ? sevenPartnerDirectoryListings
+        : (directoryData?.listings ?? []);
     const searchText = params.get('q')?.trim().toLocaleLowerCase('en-NG') ?? '';
     return candidates.filter((listing) => {
       if (listing.kind !== kind) return false;
@@ -142,7 +145,7 @@ export function ExplorePage() {
       if (city && !listing.city.toLocaleLowerCase('en-NG').includes(city)) return false;
       return true;
     });
-  }, [directoryData, kind, params]);
+  }, [directoryData, kind, params, nearbySearch]);
   function filter(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -435,6 +438,7 @@ export function ExplorePage() {
               <h2 id="explore-external-results-title">More places to discover</h2>
               <span>Found online · not listed or bookable on 7even</span>
             </div>
+            {nearbySearch && <p className="public-small">Nearby mode currently shows geospatial external results. 7even inventory will join this view once its listings have searchable coordinates.</p>}
             <div className="explore-grid">
               {externalDiscovery.places.map((place) => (
                 <article className="external-place-card" key={place.id}>
