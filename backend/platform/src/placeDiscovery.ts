@@ -88,7 +88,7 @@ function normalizeFeature(feature: GeoapifyFeature, kind: DiscoveryKind): Discov
     name,
     kind,
     categoryLabel: Array.isArray(p.categories) ? text(p.categories[0]) : null,
-    address: text(p.formatted) ?? [text(p.address_line1), text(p.address_line2)].filter(Boolean).join(', ') || null,
+    address: text(p.formatted) ?? ([text(p.address_line1), text(p.address_line2)].filter(Boolean).join(', ') || null),
     city: text(p.city) ?? text(p.county),
     state: text(p.state),
     countryCode: text(p.country_code),
