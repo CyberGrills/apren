@@ -73,8 +73,36 @@ export function ExplorePage() {
     discoveryParams.set('longitude', params.get('longitude')!);
     discoveryParams.set('radiusMeters', params.get('radiusMeters') ?? '10000');
   }
-  const { data: externalDiscovery, loading: discoveryLoading, error: discoveryError, reload: reloadDiscovery } =
-    useApi<DiscoverySearchResponse>(`/discovery/search?${discoveryParams}`);
+  const discoveryPath = hasDiscoverySearch ? `/discovery/search?${discoveryParams.toString()}` : null;
+  const [externalDiscovery, setExternalDiscovery] = useState<DiscoverySearchResponse | null>(null);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [discoveryRevision, setDiscoveryRevision] = useState(0);
+  useEffect(() => {
+    if (!discoveryPath) {
+      setExternalDiscovery(null);
+      setDiscoveryLoading(false);
+      setDiscoveryError(null);
+      return;
+    }
+    const controller = new AbortController();
+    setDiscoveryLoading(true);
+    setDiscoveryError(null);
+    api<DiscoverySearchResponse>(discoveryPath, { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setExternalDiscovery(result);
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) {
+          setDiscoveryError(cause instanceof Error ? cause.message : 'External discovery is unavailable.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDiscoveryLoading(false);
+      });
+    return () => controller.abort();
+  }, [discoveryPath, discoveryRevision]);
+  const reloadDiscovery = () => setDiscoveryRevision((value) => value + 1);
 
   interface ExploreDirectoryResponse {
     listings: DirectoryListing[];
