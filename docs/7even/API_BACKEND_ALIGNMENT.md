@@ -51,3 +51,18 @@ Backend reference: `AJBrownson/apren-backend/API.md` (v1)
 Backend CI currently consumes repository secret `TEST_DATABASE_URL`; the latest inspected workflow has no PostgreSQL service container. The logged CI failure reported an unresolved PostgreSQL host. Prefer a disposable PostgreSQL service for PR CI, pinned to a supported major version and health-checked, with a CI-only database URL. Preserve the integration suite and coverage thresholds. Do not point CI at production or a shared staging database.
 
 Implementation is blocked until repository write access is available for `AJBrownson/apren-backend`; the connected GitHub integration returned 403 when attempting to create the backend feature branch. This document is a frontend-repository proposal, not evidence that backend CI has been fixed.
+
+
+## Approved integration direction (2026-12-16)
+
+The product owner approved using the Brownson backend's Supabase authentication for the administrator workspace while preserving the existing 7EVEN customer authentication and booking experience.
+
+- Backend origin: `https://apren-backend.onrender.com`; API routes use `/v1`.
+- Browser admin authentication must use the same Supabase project that issues the backend JWTs. Required public frontend build variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The API origin may be overridden with `VITE_APREN_API_URL`.
+- The frontend must obtain the actor from `GET /v1/me` after authentication and permit the admin workspace only when the backend returns role `admin`. The backend remains authoritative for admin subroles and all permissions.
+- Do not migrate customer login, reservation creation, checkout, payment verification, refunds, or points writes as part of this admin integration.
+- Do not reuse the existing cookie-session `api()` client for the Brownson API; use a separate Bearer-token client and refresh Supabase sessions before expiry.
+- The API contract currently documents partner-side listing creation and image upload, but does **not** document an admin listing-create/upload endpoint. Admin routes cover listing review and lifecycle actions. Do not impersonate a partner or invent an admin route. Add an explicitly authorized admin listing-ingestion endpoint to the backend contract before promising admin-originated listing creation and uploads.
+- CORS must allow the deployed 7EVEN frontend origin. Verify this against the backend deployment before release; a successful local typecheck does not prove browser connectivity.
+
+The first frontend implementation commit adds an isolated Bearer-token API client and its public environment-variable typings. This is groundwork only; the admin login/dashboard route wiring and live contract tests remain release gates.
