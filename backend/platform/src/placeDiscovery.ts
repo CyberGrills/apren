@@ -75,13 +75,15 @@ function normalizeFeature(feature: GeoapifyFeature, kind: DiscoveryKind): Discov
   const lon = number(p.lon);
   const name = text(p.name) ?? text(p.address_line1);
   const placeId = text(p.place_id);
-  if (!lat || !lon || !name || !placeId) return null;
-  const website = text(p.website);
-  const phone = text(p.datasource && typeof p.datasource === 'object'
-    ? (p.datasource as Record<string, unknown>).raw && typeof (p.datasource as Record<string, unknown>).raw === 'object'
-      ? ((p.datasource as Record<string, unknown>).raw as Record<string, unknown>).phone
-      : null
-    : null) ?? text(p.contact_phone);
+  if (lat === null || lon === null || !name || !placeId) return null;
+  const datasource = p.datasource && typeof p.datasource === 'object'
+    ? p.datasource as Record<string, unknown>
+    : {};
+  const raw = datasource.raw && typeof datasource.raw === 'object'
+    ? datasource.raw as Record<string, unknown>
+    : {};
+  const website = text(p.website) ?? text(raw.website) ?? text(raw['contact:website']);
+  const phone = text(p.contact_phone) ?? text(raw.phone) ?? text(raw['contact:phone']);
   return {
     id: placeId,
     source: 'GEOAPIFY',
