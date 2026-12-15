@@ -38,6 +38,7 @@ import { configuredRecoveryMailer } from './recoveryMailer.ts';
 import { interpretHotelSearch, isOpenAIConfigured, toHotelSearchParams } from './aiConcierge.ts';
 import { processInbox, processOutbox } from './worker.ts';
 import { findLocations, retainedLocationState } from './locations.ts';
+import { discoverPlaces } from './placeDiscovery.ts';
 import { inventoryFreshnessSql } from './inventoryFreshness.ts';
 import { listingReadiness } from './listingReadiness.ts';
 import { mountAdminRecords } from './adminRecords.ts';
@@ -639,6 +640,28 @@ export function createApp(options: AppOptions = {}) {
       page,
       pageSize,
     };
+  });
+  route('get', '/discovery/search', async (req) => {
+    const input = z.strictObject({
+      q: z.string().trim().max(160).optional(),
+      location: z.string().trim().max(200).optional(),
+      kind: z.enum(['STAY', 'DINING', 'EXPERIENCE']),
+      latitude: z.coerce.number().min(-90).max(90).optional(),
+      longitude: z.coerce.number().min(-180).max(180).optional(),
+      radiusMeters: z.coerce.number().int().min(1000).max(50000).optional(),
+      limit: z.coerce.number().int().min(1).max(30).optional(),
+    }).parse(req.query);
+    if ((input.latitude === undefined) !== (input.longitude === undefined))
+      return fail(422, 'INVALID_COORDINATES', 'Provide both latitude and longitude for nearby search.');
+    return discoverPlaces({
+      query: input.q,
+      location: input.location,
+      kind: input.kind,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      radiusMeters: input.radiusMeters,
+      limit: input.limit,
+    });
   });
   route('get', '/locations', async (req) => {
     const query = z.string().trim().max(160).parse(req.query.q ?? '');
