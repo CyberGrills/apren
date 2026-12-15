@@ -289,15 +289,17 @@ export function ExplorePage() {
             <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
           </div>
           {searchMode === 'location' ? (
-            <StateCityFields
-              prefix="explore"
-              initialState={params.get('state')}
-              initialCity={params.get('city') ?? ''}
-            />
-            <div className="explore-place-name-field">
+            <>
+              <StateCityFields
+                prefix="explore"
+                initialState={params.get('state')}
+                initialCity={params.get('city') ?? ''}
+              />
+              <div className="explore-place-name-field">
               <label htmlFor="explore-location-text">City, area, address or landmark</label>
-              <input id="explore-location-text" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="e.g. Victoria Island, Lekki Phase 1 or near the airport" maxLength={200} autoComplete="off" />
-            </div>
+                <input id="explore-location-text" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="e.g. Victoria Island, Lekki Phase 1 or near the airport" maxLength={200} autoComplete="off" />
+              </div>
+            </>
           ) : (
             <div className="explore-place-name-field">
               <label htmlFor="explore-place-name">Place or business name</label>
