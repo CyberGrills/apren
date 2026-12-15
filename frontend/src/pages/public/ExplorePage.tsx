@@ -87,6 +87,7 @@ export function ExplorePage() {
   const discoveryParams = new URLSearchParams({ kind });
   if (params.get('q')) discoveryParams.set('q', params.get('q')!);
   const discoveryLocation = [params.get('city'), params.get('state')].filter(Boolean).join(', ');
+  const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation);
   if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
   const { data: externalDiscovery, loading: discoveryLoading, error: discoveryError, reload: reloadDiscovery } =
     useApi<ExternalDiscoveryResponse>(`/discovery/search?${discoveryParams}`);
@@ -380,7 +381,7 @@ export function ExplorePage() {
           </div>
         )}
         {discoveryLoading && <Loading inline label="Discovering places beyond 7even" />}
-        {externalDiscovery && !externalDiscovery.configured && (
+        {hasDiscoverySearch && externalDiscovery && !externalDiscovery.configured && (
           <p className="public-small" role="status">External discovery is ready to connect. Configure GEOAPIFY_API_KEY on the backend to search places beyond 7even.</p>
         )}
         {externalDiscovery?.places && externalDiscovery.places.length > 0 && (
