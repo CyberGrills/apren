@@ -43,21 +43,7 @@ The current adapter resolves the query/location through Geoapify geocoding, then
 
 All paths below are under `/api`. These are proposals, not existing routes.
 
-### GET /discovery/search
-
-Searches across the selected existing Explore category using the external provider adapter and the existing public 7even business/directory sources.
-
-Query parameters:
-- `q`: optional free-text place or business name.
-- `location`: optional city, area, address, landmark, or geocoded location text.
-- `kind`: required existing section value: `STAY`, `DINING`, or `EXPERIENCE`.
-- `latitude`, `longitude`: optional coordinate pair for nearby discovery.
-- `radiusMeters`: optional bounded radius (default and maximum to be agreed).
-- `page`, `pageSize`: bounded pagination.
-- `countryCode`: optional ISO country code; default to Nigeria for the current Nigeria-first product.
-- Existing stay-specific dates/room/availability filters remain separate and only affect 7even bookable inventory.
-
-The server validates coordinates as a pair, validates numeric bounds, normalizes category values, and rejects malformed or oversized input.
+The implemented route currently accepts `q`, `location`, `kind`, `latitude`, `longitude`, `radiusMeters`, and `limit`. Pagination and country selection are not implemented on this first pass.
 
 ### GET /discovery/suggestions
 
