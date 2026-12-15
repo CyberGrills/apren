@@ -35,6 +35,8 @@ export function ExplorePage() {
   useEffect(() => {
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
+    setPlaceName(params.get('q') ?? '');
+    setSearchMode(params.get('searchMode') === 'name' ? 'name' : 'location');
   }, [params]);
   const [aiLoading, setAiLoading] = useState(false);
   const page = Math.min(10000, Math.max(1, Math.trunc(Number(params.get('page')) || 1)));
@@ -89,8 +91,10 @@ export function ExplorePage() {
     const candidates = kind === 'STAY'
       ? sevenPartnerDirectoryListings
       : (directoryData?.listings ?? []);
+    const searchText = params.get('q')?.trim().toLocaleLowerCase('en-NG') ?? '';
     return candidates.filter((listing) => {
       if (listing.kind !== kind) return false;
+      if (searchText && ![listing.name, listing.city, listing.state, listing.address, listing.description].filter(Boolean).join(' ').toLocaleLowerCase('en-NG').includes(searchText)) return false;
       if (state && listing.state.toLocaleLowerCase('en-NG') !== state) return false;
       if (city && !listing.city.toLocaleLowerCase('en-NG').includes(city)) return false;
       return true;
@@ -115,6 +119,10 @@ export function ExplorePage() {
       const name = String(form.get('q') ?? '').trim();
       if (name) next.set('q', name);
       next.set('searchMode', 'name');
+      for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
+        const value = String(form.get(key) ?? '').trim();
+        if (value) next.set(key, value);
+      }
     } else {
       const filterKeys = isStaySearch
         ? ['state', 'city', 'startDate', 'endDate', 'rooms']
