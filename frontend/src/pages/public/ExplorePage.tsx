@@ -1,4 +1,4 @@
-import type { Offering, Sector } from '@7even/contracts';
+import type { DiscoverySearchResponse, Offering, Sector } from '@7even/contracts';
 import { Compass, Hotel, Search, SlidersHorizontal, Utensils } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -21,29 +21,6 @@ import { BusinessDirectoryCard, type BusinessDirectoryProfile } from './Business
 import { DirectoryListingCard } from './DirectoryListingCard.tsx';
 import { sevenPartnerDirectoryListings, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { IbomFestivalEvents } from './IbomFestivalEvents.tsx';
-
-interface ExternalDiscoveryPlace {
-  id: string;
-  name: string;
-  kind: 'STAY' | 'DINING' | 'EXPERIENCE';
-  categoryLabel: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  latitude: number;
-  longitude: number;
-  websiteUrl: string | null;
-  phone: string | null;
-  distanceMeters: number | null;
-  isSevenBusiness: false;
-  isSevenBookable: false;
-}
-interface ExternalDiscoveryResponse {
-  provider: 'geoapify' | 'unconfigured';
-  configured: boolean;
-  places: ExternalDiscoveryPlace[];
-}
-
 
 export function ExplorePage() {
   const [params, setParams] = useSearchParams();
@@ -92,7 +69,7 @@ export function ExplorePage() {
   const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation);
   if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
   const { data: externalDiscovery, loading: discoveryLoading, error: discoveryError, reload: reloadDiscovery } =
-    useApi<ExternalDiscoveryResponse>(`/discovery/search?${discoveryParams}`);
+    useApi<DiscoverySearchResponse>(`/discovery/search?${discoveryParams}`);
 
   interface ExploreDirectoryResponse {
     listings: DirectoryListing[];
