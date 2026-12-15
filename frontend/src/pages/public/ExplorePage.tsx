@@ -49,15 +49,15 @@ export function ExplorePage() {
   const isStaySearch = kind === 'STAY';
   const heading = language === 'pcm'
     ? kind === 'DINING'
-      ? { title: 'Find correct place chop.', description: 'Discover restaurants and places wey dey listed for 7even.' }
+      ? { title: 'Find correct place chop.', description: 'Discover restaurants and dining places, whether or not dem dey listed for 7even.' }
       : kind === 'EXPERIENCE'
-        ? { title: 'Find wetin you fit do.', description: 'Discover things to do and experiences for your area.' }
-        : { title: 'Find where you fit stay.', description: 'Find hotels and apartments for Nigeria. Check booking details before you confirm.' }
+        ? { title: 'Find wetin you fit do.', description: 'Discover things to do and experiences for your area, including places not listed on 7even.' }
+        : { title: 'Find where you fit stay.', description: 'Discover hotels and apartments across Nigeria, including places not yet listed on 7even.' }
     : kind === 'DINING'
-      ? { title: 'Find dining worth your time.', description: 'Discover restaurants and places to eat listed on 7even.' }
+      ? { title: 'Find dining worth your time.', description: 'Discover restaurants and places to eat, whether or not they are listed on 7even.' }
       : kind === 'EXPERIENCE'
-        ? { title: 'Find things to do.', description: 'Discover local experiences and activities listed on 7even.' }
-        : { title: 'Find your next stay.', description: 'Discover hotels and apartments across Nigeria, with clear booking details before you commit.' };
+        ? { title: 'Find things to do.', description: 'Discover local experiences and activities, including places not listed on 7even.' }
+        : { title: 'Find your next stay.', description: 'Discover hotels and apartments across Nigeria, including places not yet listed on 7even. Booking details are shown for eligible 7even listings.' };
   const query = new URLSearchParams(params);
   query.set('pageSize', String(pageSize));
   query.set('page', String(page));
@@ -403,12 +403,14 @@ export function ExplorePage() {
             <p aria-live="polite">
               {loading
                 ? (language === 'pcm' ? 'We dey find places…' : 'Finding places…')
-                : data
-                  ? `${data.length} ${data.length === 1 ? 'place' : 'places'} on this page`
-                  : (language === 'pcm' ? 'Places for 7even' : 'Places on 7even')}
+                : nearbySearch
+                  ? 'Nearby discoveries'
+                  : data
+                    ? `${data.length} ${data.length === 1 ? 'place' : 'places'} on this page`
+                    : (language === 'pcm' ? 'Places for 7even' : 'Places on 7even')}
             </p>
             <span>
-              {language === 'pcm' ? 'These listings come from 7even. Confirm room availability, final price and capacity before you book.' : 'Listings are shown from 7even inventory. Room availability, final price and capacity must be confirmed before booking.'}
+              {language === 'pcm' ? 'These listings come from 7even. Confirm room availability, final price and capacity before you book.' : '7even inventory is shown separately from places discovered online. Only eligible 7even listings can be booked here.'}
             </span>
           </div>
         {loading && <ListingSkeletons count={3} />}
