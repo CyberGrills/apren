@@ -1,6 +1,6 @@
 # āprən open place discovery — API proposal
 
-Status: frontend/backend coordination proposal  
+Status: initial implementation committed on feature branch; details and guide endpoints remain planned  
 Target branch: `feat/open-discovery-search`  
 Existing contract: `docs/7even/API_CONTRACT.md`
 
@@ -31,7 +31,15 @@ The existing API contract remains authoritative for its documented capabilities:
 
 The current application also calls `GET /directory`, although that route is not listed in the supplied API contract. The backend team should add its actual request/response shape and access policy to the canonical contract when agreeing this proposal.
 
-## Proposed discovery endpoints
+## Discovery endpoints
+
+### Implemented in this branch: GET /api/discovery/search
+
+The initial route is implemented in `backend/platform/src/app.ts` and delegates to `backend/platform/src/placeDiscovery.ts`. It supports name text, location text, the existing `STAY`/`DINING`/`EXPERIENCE` categories, optional latitude/longitude, a bounded radius, and a bounded result count. The provider key is read only from server-side `GEOAPIFY_API_KEY`. Results are normalized and explicitly marked as neither 7even businesses nor 7even-bookable. The endpoint is rate-limited and uses a short in-process cache.
+
+The current adapter resolves the query/location through Geoapify geocoding, then queries Geoapify Places. This is an initial implementation, not a claim of exhaustive global coverage or verified business details. If the key is absent, it returns `configured=false` and does not fail existing 7even search.
+
+### Planned discovery endpoints
 
 All paths below are under `/api`. These are proposals, not existing routes.
 
@@ -161,7 +169,13 @@ Please confirm:
 
 ## Frontend integration plan
 
-The frontend will:
+The frontend changes committed so far will:
+- Preserve the current Explore section/category navigation.
+- Add name and location search modes, free-text location/landmark input, optional location refinement for name search, and a permission-based “Near me” action.
+- Call external discovery only after a search is submitted or nearby search is requested (not on every keystroke or periodic polling).
+- Display external results separately and label them as discovered online, not 7even-bookable.
+
+Remaining frontend work will:
 - Preserve the existing Explore category navigation and current page layout.
 - Add a search mode control for “By name” and “By location”, plus an optional “Near me” action.
 - Reuse the selected existing section as the category filter.
