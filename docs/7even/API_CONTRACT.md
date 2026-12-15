@@ -16,8 +16,9 @@ All routes start with `/api`. Success is `{ data: T }`; list data is an array, w
 | POST /auth/recovery/complete | `{ token, password }` | `{ success: true }` | Single-use unexpired token, persisted IP limit, revokes previous sessions and recovery links |
 | POST /me/password | `{ currentPassword, newPassword }` | `{ success: true }` | Self, current password and CSRF, persisted limits, revokes sessions and links |
 | PATCH /me | profileInput | SessionUser | Self |
-| GET /offerings | city, kind, startDate, endDate, page/pageSize | Offering[] | Published approved businesses only |
+| GET /offerings | city, state, q (optional name/address text), kind, startDate, endDate, page/pageSize | Offering[] | Published approved businesses only; q matches offering, business, city and address text |
 | GET /offerings/:id | None | Offering | Public published or owning business/admin |
+| GET /discovery/search | q, location, kind (STAY/DINING/EXPERIENCE), latitude/longitude pair, radiusMeters, limit | `{ provider, configured, places: DiscoveredPlace[] }` | Public external discovery; server-side Geoapify key; results are unregistered external discoveries and are never 7even-bookable |
 | POST /quotes | quoteInput | Quote | Customer or authorized reception walk-in flow |
 | POST /reservations | reservationInput | Reservation | Customer, atomically hold capacity |
 | GET /reservations/:id | None | Reservation | Customer self, scoped staff, admin |
@@ -87,3 +88,14 @@ All routes start with `/api`. Success is `{ data: T }`; list data is an array, w
 Normal state flow is `HELD -> CONFIRMED -> CHECKED_IN -> FULFILLED`, with cancellation and expiry transitions constrained by policy. Payment success after a hold is expired or unavailable records an actual receipt but yields `PAYMENT_REVIEW` and no capacity claim. Payment, settlement, refund and reward state are separate. Repeated fulfillment issues points once. Every actual duplicate payment is recorded financially; only one payment may fund the reservation, and extra payments enter refund review.
 
 Baseline development data is explicit and labelled: sample Nigerian hospitality businesses across STAY/DINING/EXPERIENCE, upcoming capacity, representative reservations, and roles. Seed requires development/test mode and explicit invocation. Production startup never silently creates sample records or default logins. Development seed credentials are environment supplied or securely generated and shown only during local seed. Local verification uses private fixture credentials, never production credentials. Synthetic observations are retained with their provenance and excluded from measured demand suggestions.
+
+
+## Open place discovery extension (feature branch)
+
+The feature branch `feat/open-discovery-search` adds `GET /discovery/search`. This endpoint is separate from the booking inventory. It searches external place data for the selected existing Explore section and returns a normalized result with source identity, address, coordinates, optional website/phone, and explicit `isSevenBusiness=false` / `isSevenBookable=false` flags.
+
+The initial provider adapter is Geoapify, selected server-side with `GEOAPIFY_API_KEY`. The browser must call the same-origin endpoint and must never receive the provider key. When no key is configured, the endpoint returns `configured=false` and an empty external result set; existing 7even directory and offering responses continue to work.
+
+`GET /offerings` additionally accepts optional `q` text to match published offering title, business name, city, or address. Existing approval, verification, inventory, availability, quote, and reservation rules are unchanged.
+
+The discovery endpoint currently supports `STAY`, `DINING`, and `EXPERIENCE`, matching the current public Explore search categories. The curated Art & Culture creator/artwork experience is intentionally not replaced by generic points-of-interest search.
