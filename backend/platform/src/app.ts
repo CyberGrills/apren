@@ -675,6 +675,7 @@ export function createApp(options: AppOptions = {}) {
     const requestedKind = String(req.query.kind ?? '');
     const city = req.query.city === undefined ? '' : z.string().trim().max(160).parse(req.query.city);
     const state = C.nigeriaStateInput.parse(req.query.state) ?? '';
+    const searchText = req.query.q === undefined ? '' : z.string().trim().max(160).parse(req.query.q);
 
     if (requestedKind === 'STAY') {
       const businessVerificationGate =
@@ -729,6 +730,7 @@ export function createApp(options: AppOptions = {}) {
            AND ${businessVerificationGate}
            AND ($7='' OR lower(btrim(o.details->>'state'))=lower($7))
            AND ($1='' OR ($7='' AND lower(o.city) LIKE $1) OR ($7<>'' AND lower(btrim(o.city))=$1))
+           AND ($8='' OR lower(concat_ws(' ',o.title,o.details->>'title',b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($8) || '%')
            AND ($5::uuid IS NULL OR o.offering_id > $5::uuid)
          ORDER BY o.offering_id
          LIMIT $6
@@ -775,6 +777,7 @@ export function createApp(options: AppOptions = {}) {
         cursor,
         batchSize,
         state,
+        searchText,
       ];
       const scanBatches = async (
         visit: (ids: string[]) => Promise<void>,
@@ -965,6 +968,7 @@ export function createApp(options: AppOptions = {}) {
          AND ($5='' OR lower(btrim(o.details->>'state'))=lower($5))
          AND ($1='' OR ($5='' AND lower(o.city) LIKE $1) OR ($5<>'' AND lower(btrim(o.city))=$1))
          AND ($2='' OR s.sector_code=$2)
+         AND ($6='' OR lower(concat_ws(' ',o.title,b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($6) || '%')
        ORDER BY o.created_at
        LIMIT $3 OFFSET $4`,
       [
@@ -973,6 +977,7 @@ export function createApp(options: AppOptions = {}) {
         size,
         (page - 1) * size,
         state,
+        searchText,
       ],
     );
     const offerings = (
