@@ -55,10 +55,12 @@ export function ExplorePage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'location' | 'name'>(params.get('searchMode') === 'name' ? 'name' : 'location');
   const [placeName, setPlaceName] = useState(params.get('q') ?? '');
+  const [locationText, setLocationText] = useState(params.get('location') ?? '');
   useEffect(() => {
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
     setPlaceName(params.get('q') ?? '');
+    setLocationText(params.get('location') ?? '');
     setSearchMode(params.get('searchMode') === 'name' ? 'name' : 'location');
   }, [params]);
   const [aiLoading, setAiLoading] = useState(false);
@@ -86,7 +88,7 @@ export function ExplorePage() {
   const { data, loading, error, reload } = useApi<Offering[]>(`/offerings?${query}`);
   const discoveryParams = new URLSearchParams({ kind });
   if (params.get('q')) discoveryParams.set('q', params.get('q')!);
-  const discoveryLocation = [params.get('city'), params.get('state')].filter(Boolean).join(', ');
+  const discoveryLocation = params.get('location')?.trim() || [params.get('city'), params.get('state')].filter(Boolean).join(', ');
   const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation);
   if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
   const { data: externalDiscovery, loading: discoveryLoading, error: discoveryError, reload: reloadDiscovery } =
@@ -156,8 +158,8 @@ export function ExplorePage() {
       }
     } else {
       const filterKeys = isStaySearch
-        ? ['state', 'city', 'startDate', 'endDate', 'rooms']
-        : ['state', 'city', 'startDate'];
+        ? ['state', 'city', 'location', 'startDate', 'endDate', 'rooms']
+        : ['state', 'city', 'location', 'startDate'];
       for (const key of filterKeys) {
         const value = String(form.get(key) ?? '').trim();
         if (value) next.set(key, value);
@@ -292,6 +294,10 @@ export function ExplorePage() {
               initialState={params.get('state')}
               initialCity={params.get('city') ?? ''}
             />
+            <div className="explore-place-name-field">
+              <label htmlFor="explore-location-text">City, area, address or landmark</label>
+              <input id="explore-location-text" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="e.g. Victoria Island, Lekki Phase 1 or near the airport" maxLength={200} autoComplete="off" />
+            </div>
           ) : (
             <div className="explore-place-name-field">
               <label htmlFor="explore-place-name">Place or business name</label>
