@@ -56,9 +56,14 @@ export function useFeedback() {
 function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
+  const focusGeneration = useRef(0);
   const heading = useId();
   const messageId = useId();
   useLayoutEffect(() => {
+    // React StrictMode replays effect setup/cleanup in development. Invalidate
+    // the simulated cleanup so its deferred focus restoration cannot steal
+    // focus from the newly opened feedback dialog.
+    const generation = ++focusGeneration.current;
     const dialog = ref.current;
     const before =
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -74,6 +79,7 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
     return () => {
       dialog?.close();
       queueMicrotask(() => {
+        if (focusGeneration.current !== generation) return;
         if (before?.isConnected && !before.hasAttribute('disabled')) {
           before.focus();
           return;
