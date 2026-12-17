@@ -20,15 +20,24 @@ export interface AprenActor {
   adminRole?: 'SUPER' | 'REVIEWER' | 'FINANCE' | 'SUPPORT';
 }
 export class AprenApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId?: string;
+  readonly details?: unknown;
+
   constructor(
     message: string,
-    readonly status: number,
-    readonly code: string,
-    readonly requestId?: string,
-    readonly details?: unknown,
+    status: number,
+    code: string,
+    requestId?: string,
+    details?: unknown,
   ) {
     super(message);
     this.name = 'AprenApiError';
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+    this.details = details;
   }
 }
 function configuration() {
