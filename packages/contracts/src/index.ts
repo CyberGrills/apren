@@ -321,6 +321,32 @@ export interface HotelBookingOptimization {
   checkedAt: string;
   policyVersion: '7even-hotel-ranking-v1';
 }
+export interface DiscoveryPlace {
+  id: string;
+  source: 'GEOAPIFY';
+  name: string;
+  kind: Sector;
+  categoryLabel: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  countryCode: string | null;
+  latitude: number;
+  longitude: number;
+  websiteUrl: string | null;
+  phone: string | null;
+  description: string | null;
+  distanceMeters: number | null;
+  sourceUrl: string;
+  isSevenBusiness: false;
+  isSevenBookable: false;
+}
+export interface DiscoverySearchResponse {
+  provider: 'geoapify' | 'unconfigured';
+  configured: boolean;
+  places: DiscoveryPlace[];
+}
+
 export interface Offering {
   id: string;
   businessId: string;

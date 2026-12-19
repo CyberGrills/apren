@@ -1,4 +1,4 @@
-import type { Offering, Sector } from '@7even/contracts';
+import type { DiscoverySearchResponse, Offering, Sector } from '@7even/contracts';
 import { Compass, Hotel, Search, SlidersHorizontal, Utensils } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -30,9 +30,15 @@ export function ExplorePage() {
   const [startDate, setStartDate] = useState(params.get('startDate') ?? '');
   const [endDate, setEndDate] = useState(params.get('endDate') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<'location' | 'name'>(params.get('searchMode') === 'name' ? 'name' : 'location');
+  const [placeName, setPlaceName] = useState(params.get('q') ?? '');
+  const [locationText, setLocationText] = useState(params.get('location') ?? '');
   useEffect(() => {
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
+    setPlaceName(params.get('q') ?? '');
+    setLocationText(params.get('location') ?? '');
+    setSearchMode(params.get('searchMode') === 'name' ? 'name' : 'location');
   }, [params]);
   const [aiLoading, setAiLoading] = useState(false);
   const page = Math.min(10000, Math.max(1, Math.trunc(Number(params.get('page')) || 1)));
@@ -43,25 +49,67 @@ export function ExplorePage() {
   const isStaySearch = kind === 'STAY';
   const heading = language === 'pcm'
     ? kind === 'DINING'
-      ? { title: 'Find correct place chop.', description: 'Discover restaurants and places wey dey listed for 7even.' }
+      ? { title: 'Find correct place chop.', description: 'Discover restaurants and dining places, whether or not dem dey listed for 7even.' }
       : kind === 'EXPERIENCE'
-        ? { title: 'Find wetin you fit do.', description: 'Discover things to do and experiences for your area.' }
-        : { title: 'Find where you fit stay.', description: 'Find hotels and apartments for Nigeria. Check booking details before you confirm.' }
+        ? { title: 'Find wetin you fit do.', description: 'Discover things to do and experiences for your area, including places not listed on 7even.' }
+        : { title: 'Find where you fit stay.', description: 'Discover hotels and apartments across Nigeria, including places not yet listed on 7even.' }
     : kind === 'DINING'
-      ? { title: 'Find dining worth your time.', description: 'Discover restaurants and places to eat listed on 7even.' }
+      ? { title: 'Find dining worth your time.', description: 'Discover restaurants and places to eat, whether or not they are listed on 7even.' }
       : kind === 'EXPERIENCE'
-        ? { title: 'Find things to do.', description: 'Discover local experiences and activities listed on 7even.' }
-        : { title: 'Find your next stay.', description: 'Discover hotels and apartments across Nigeria, with clear booking details before you commit.' };
+        ? { title: 'Find things to do.', description: 'Discover local experiences and activities, including places not listed on 7even.' }
+        : { title: 'Find your next stay.', description: 'Discover hotels and apartments across Nigeria, including places not yet listed on 7even. Booking details are shown for eligible 7even listings.' };
   const query = new URLSearchParams(params);
   query.set('pageSize', String(pageSize));
   query.set('page', String(page));
   query.set('kind', kind);
-  const { data, loading, error, reload } = useApi<Offering[]>(`/offerings?${query}`);
+  const nearbySearch = Boolean(params.get('latitude') && params.get('longitude'));
+  const { data, loading, error, reload } = useApi<Offering[]>(nearbySearch ? null : `/offerings?${query}`);
+  const discoveryParams = new URLSearchParams({ kind });
+  if (params.get('q')) discoveryParams.set('q', params.get('q')!);
+  const discoveryLocation = params.get('location')?.trim() || [params.get('city'), params.get('state')].filter(Boolean).join(', ');
+  const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation || (params.get('latitude') && params.get('longitude')));
+  if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
+  if (params.get('latitude') && params.get('longitude')) {
+    discoveryParams.set('latitude', params.get('latitude')!);
+    discoveryParams.set('longitude', params.get('longitude')!);
+    discoveryParams.set('radiusMeters', params.get('radiusMeters') ?? '10000');
+  }
+  const discoveryPath = hasDiscoverySearch ? `/discovery/search?${discoveryParams.toString()}` : null;
+  const [externalDiscovery, setExternalDiscovery] = useState<DiscoverySearchResponse | null>(null);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [discoveryRevision, setDiscoveryRevision] = useState(0);
+  useEffect(() => {
+    if (!discoveryPath) {
+      setExternalDiscovery(null);
+      setDiscoveryLoading(false);
+      setDiscoveryError(null);
+      return;
+    }
+    const controller = new AbortController();
+    setDiscoveryLoading(true);
+    setDiscoveryError(null);
+    api<DiscoverySearchResponse>(discoveryPath, { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setExternalDiscovery(result);
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) {
+          setDiscoveryError(cause instanceof Error ? cause.message : 'External discovery is unavailable.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDiscoveryLoading(false);
+      });
+    return () => controller.abort();
+  }, [discoveryPath, discoveryRevision]);
+  const reloadDiscovery = () => setDiscoveryRevision((value) => value + 1);
+
   interface ExploreDirectoryResponse {
     listings: DirectoryListing[];
     businesses?: BusinessDirectoryProfile[];
   }
-  const directoryPath = `/directory?kind=${kind}&page=1&pageSize=100`;
+  const directoryPath = nearbySearch ? null : `/directory?kind=${kind}&page=1&pageSize=100${params.get('q') ? `&q=${encodeURIComponent(params.get('q')!)}` : ''}`;
   const {
     data: directoryData,
     loading: directoryLoading,
@@ -84,16 +132,20 @@ export function ExplorePage() {
     const city = params.get('city')?.trim().toLocaleLowerCase('en-NG') ?? '';
     // Stay discovery only includes the two partner profiles with supplied details.
     // Other source-directory records remain in their existing dining/experience flows.
-    const candidates = kind === 'STAY'
-      ? sevenPartnerDirectoryListings
-      : (directoryData?.listings ?? []);
+    const candidates = nearbySearch
+      ? []
+      : kind === 'STAY'
+        ? sevenPartnerDirectoryListings
+        : (directoryData?.listings ?? []);
+    const searchText = params.get('q')?.trim().toLocaleLowerCase('en-NG') ?? '';
     return candidates.filter((listing) => {
       if (listing.kind !== kind) return false;
+      if (searchText && ![listing.name, listing.city, listing.state, listing.address, listing.description].filter(Boolean).join(' ').toLocaleLowerCase('en-NG').includes(searchText)) return false;
       if (state && listing.state.toLocaleLowerCase('en-NG') !== state) return false;
       if (city && !listing.city.toLocaleLowerCase('en-NG').includes(city)) return false;
       return true;
     });
-  }, [directoryData, kind, params]);
+  }, [directoryData, kind, params, nearbySearch]);
   function filter(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -109,12 +161,25 @@ export function ExplorePage() {
     }
     const next = new URLSearchParams();
     next.set('kind', kind);
-    const filterKeys = isStaySearch
-      ? ['state', 'city', 'startDate', 'endDate', 'rooms']
-      : ['state', 'city', 'startDate'];
-    for (const key of filterKeys) {
-      const value = String(form.get(key) ?? '').trim();
-      if (value) next.set(key, value);
+    if (searchMode === 'name') {
+      const name = String(form.get('q') ?? '').trim();
+      if (name) next.set('q', name);
+      next.set('searchMode', 'name');
+      const location = String(form.get('location') ?? '').trim();
+      if (location) next.set('location', location);
+      for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
+        const value = String(form.get(key) ?? '').trim();
+        if (value) next.set(key, value);
+      }
+    } else {
+      const filterKeys = isStaySearch
+        ? ['state', 'city', 'location', 'startDate', 'endDate', 'rooms']
+        : ['state', 'city', 'location', 'startDate'];
+      for (const key of filterKeys) {
+        const value = String(form.get(key) ?? '').trim();
+        if (value) next.set(key, value);
+      }
+      next.set('searchMode', 'location');
     }
     for (const key of ['amenities', 'maxBaseTotalMinor']) {
       const value = params.get(key);
@@ -234,11 +299,53 @@ export function ExplorePage() {
             <SlidersHorizontal size={17} aria-hidden="true" />
             <span>{language === 'pcm' ? 'Set your search' : 'Make it yours'}</span>
           </div>
-          <StateCityFields
-            prefix="explore"
-            initialState={params.get('state')}
-            initialCity={params.get('city') ?? ''}
-          />
+          <div className="explore-search-mode" role="group" aria-label="Search method">
+            <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
+            <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
+          </div>
+          <button type="button" className="btn btn-secondary explore-nearby-button" onClick={() => {
+            if (!navigator.geolocation) {
+              showError('Location access is not supported by this browser. Search by city or area instead.');
+              return;
+            }
+            navigator.geolocation.getCurrentPosition(
+              (position) => {
+                const next = new URLSearchParams(params);
+                next.set('kind', kind);
+                next.delete('q');
+                next.delete('location');
+                next.delete('city');
+                next.delete('state');
+                next.set('latitude', String(position.coords.latitude));
+                next.set('longitude', String(position.coords.longitude));
+                next.set('radiusMeters', '10000');
+                next.set('page', '1');
+                setParams(next);
+              },
+              () => showError('We could not access your location. Allow location permission or search by city or area.'),
+              { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+            );
+          }}>Near me</button>
+          {searchMode === 'location' ? (
+            <>
+              <StateCityFields
+                prefix="explore"
+                initialState={params.get('state')}
+                initialCity={params.get('city') ?? ''}
+              />
+              <div className="explore-place-name-field">
+              <label htmlFor="explore-location-text">City, area, address or landmark</label>
+                <input id="explore-location-text" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="e.g. Victoria Island, Lekki Phase 1 or near the airport" maxLength={200} autoComplete="off" />
+              </div>
+            </>
+          ) : (
+            <div className="explore-place-name-field">
+              <label htmlFor="explore-place-name">Place or business name</label>
+              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="e.g. Four Points by Sheraton, a restaurant or gallery" maxLength={160} autoComplete="off" />
+              <label htmlFor="explore-name-location">Narrow by location (optional)</label>
+              <input id="explore-name-location" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="City, area or landmark" maxLength={200} autoComplete="off" />
+            </div>
+          )}
           <div>
             <label htmlFor="explore-start">{isStaySearch ? (language === 'pcm' ? 'When you go enter' : 'Check-in') : 'Date'}</label>
             <input
@@ -296,12 +403,14 @@ export function ExplorePage() {
             <p aria-live="polite">
               {loading
                 ? (language === 'pcm' ? 'We dey find places…' : 'Finding places…')
-                : data
-                  ? `${data.length} ${data.length === 1 ? 'place' : 'places'} on this page`
-                  : (language === 'pcm' ? 'Places for 7even' : 'Places on 7even')}
+                : nearbySearch
+                  ? 'Nearby discoveries'
+                  : data
+                    ? `${data.length} ${data.length === 1 ? 'place' : 'places'} on this page`
+                    : (language === 'pcm' ? 'Places for 7even' : 'Places on 7even')}
             </p>
             <span>
-              {language === 'pcm' ? 'These listings come from 7even. Confirm room availability, final price and capacity before you book.' : 'Listings are shown from 7even inventory. Room availability, final price and capacity must be confirmed before booking.'}
+              {language === 'pcm' ? 'These listings come from 7even. Confirm room availability, final price and capacity before you book.' : '7even inventory is shown separately from places discovered online. Only eligible 7even listings can be booked here.'}
             </span>
           </div>
         {loading && <ListingSkeletons count={3} />}
@@ -315,6 +424,44 @@ export function ExplorePage() {
           </div>
         )}
         {directoryLoading && <Loading inline label="Loading additional business listings" />}
+        {discoveryError && (
+          <div className="seven-api-unavailable" role="status">
+            <p>External place discovery is temporarily unavailable. Existing 7even listings are still shown.</p>
+            <button type="button" className="btn btn-secondary" onClick={() => void reloadDiscovery()}>Retry external search</button>
+          </div>
+        )}
+        {discoveryLoading && <Loading inline label="Discovering places beyond 7even" />}
+        {hasDiscoverySearch && externalDiscovery && !externalDiscovery.configured && (
+          <p className="public-small" role="status">External discovery is ready to connect. Configure GEOAPIFY_API_KEY on the backend to search places beyond 7even.</p>
+        )}
+        {externalDiscovery?.places && externalDiscovery.places.length > 0 && (
+          <section className="explore-results" aria-labelledby="explore-external-results-title">
+            <div className="explore-results-heading">
+              <h2 id="explore-external-results-title">More places to discover</h2>
+              <span>Found online · not listed or bookable on 7even</span>
+            </div>
+            {nearbySearch && <p className="public-small">Nearby mode currently shows geospatial external results. 7even inventory will join this view once its listings have searchable coordinates.</p>}
+            <div className="explore-grid">
+              {externalDiscovery.places.map((place) => (
+                <article className="external-place-card" key={place.id}>
+                  <div className="external-place-card-body">
+                    <span className="public-eyebrow">{place.categoryLabel?.split('.').join(' · ') ?? place.kind}</span>
+                    <h3>{place.name}</h3>
+                    <p>{place.address ?? [place.city, place.state].filter(Boolean).join(', ') ?? 'Location details unavailable'}</p>
+                    {place.distanceMeters !== null && <p className="public-small">{place.distanceMeters >= 1000 ? `${(place.distanceMeters / 1000).toFixed(1)} km away` : `${Math.round(place.distanceMeters)} m away`}</p>}
+                    <div className="external-place-card-links">
+                      <a href={`https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`} target="_blank" rel="noreferrer">View map</a>
+                      {place.websiteUrl && <a href={place.websiteUrl} target="_blank" rel="noreferrer">Website</a>}
+                      {place.phone && <a href={`tel:${place.phone}`}>Call</a>}
+                    </div>
+                    <p className="public-small">Discovered online. Details may need confirmation with the venue.</p>
+                    <p className="public-small">Place data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, via Geoapify.</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
         {directoryProfiles.length > 0 && (
           <section className="explore-results" aria-labelledby="explore-business-profiles-title">
             <div className="explore-results-heading">

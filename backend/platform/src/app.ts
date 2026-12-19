@@ -38,6 +38,7 @@ import { configuredRecoveryMailer } from './recoveryMailer.ts';
 import { interpretHotelSearch, isOpenAIConfigured, toHotelSearchParams } from './aiConcierge.ts';
 import { processInbox, processOutbox } from './worker.ts';
 import { findLocations, retainedLocationState } from './locations.ts';
+import { discoverPlaces } from './placeDiscovery.ts';
 import { inventoryFreshnessSql } from './inventoryFreshness.ts';
 import { listingReadiness } from './listingReadiness.ts';
 import { mountAdminRecords } from './adminRecords.ts';
@@ -640,6 +641,32 @@ export function createApp(options: AppOptions = {}) {
       pageSize,
     };
   });
+  route('get', '/discovery/search', async (req) => {
+    const forwardedIp = process.env.VERCEL
+      ? (req.get('x-vercel-forwarded-for') ?? req.get('x-forwarded-for') ?? '').split(',')[0]?.trim()
+      : undefined;
+    await rateLimitAiSearch(pool, forwardedIp || req.ip || 'unknown');
+    const input = z.strictObject({
+      q: z.string().trim().max(160).optional(),
+      location: z.string().trim().max(200).optional(),
+      kind: z.enum(['STAY', 'DINING', 'EXPERIENCE']),
+      latitude: z.coerce.number().min(-90).max(90).optional(),
+      longitude: z.coerce.number().min(-180).max(180).optional(),
+      radiusMeters: z.coerce.number().int().min(1000).max(50000).optional(),
+      limit: z.coerce.number().int().min(1).max(30).optional(),
+    }).parse(req.query);
+    if ((input.latitude === undefined) !== (input.longitude === undefined))
+      return fail(422, 'INVALID_COORDINATES', 'Provide both latitude and longitude for nearby search.');
+    return discoverPlaces({
+      query: input.q,
+      location: input.location,
+      kind: input.kind,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      radiusMeters: input.radiusMeters,
+      limit: input.limit,
+    });
+  });
   route('get', '/locations', async (req) => {
     const query = z.string().trim().max(160).parse(req.query.q ?? '');
     const state = C.nigeriaStateInput.parse(req.query.state) ?? '';
@@ -652,6 +679,7 @@ export function createApp(options: AppOptions = {}) {
     const requestedKind = String(req.query.kind ?? '');
     const city = req.query.city === undefined ? '' : z.string().trim().max(160).parse(req.query.city);
     const state = C.nigeriaStateInput.parse(req.query.state) ?? '';
+    const searchText = req.query.q === undefined ? '' : z.string().trim().max(160).parse(req.query.q);
 
     if (requestedKind === 'STAY') {
       const businessVerificationGate =
@@ -706,6 +734,7 @@ export function createApp(options: AppOptions = {}) {
            AND ${businessVerificationGate}
            AND ($7='' OR lower(btrim(o.details->>'state'))=lower($7))
            AND ($1='' OR ($7='' AND lower(o.city) LIKE $1) OR ($7<>'' AND lower(btrim(o.city))=$1))
+           AND ($8='' OR lower(concat_ws(' ',o.title,o.details->>'title',b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($8) || '%')
            AND ($5::uuid IS NULL OR o.offering_id > $5::uuid)
          ORDER BY o.offering_id
          LIMIT $6
@@ -752,6 +781,7 @@ export function createApp(options: AppOptions = {}) {
         cursor,
         batchSize,
         state,
+        searchText,
       ];
       const scanBatches = async (
         visit: (ids: string[]) => Promise<void>,
@@ -942,6 +972,7 @@ export function createApp(options: AppOptions = {}) {
          AND ($5='' OR lower(btrim(o.details->>'state'))=lower($5))
          AND ($1='' OR ($5='' AND lower(o.city) LIKE $1) OR ($5<>'' AND lower(btrim(o.city))=$1))
          AND ($2='' OR s.sector_code=$2)
+         AND ($6='' OR lower(concat_ws(' ',o.title,b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($6) || '%')
        ORDER BY o.created_at
        LIMIT $3 OFFSET $4`,
       [
@@ -950,6 +981,7 @@ export function createApp(options: AppOptions = {}) {
         size,
         (page - 1) * size,
         state,
+        searchText,
       ],
     );
     const offerings = (
