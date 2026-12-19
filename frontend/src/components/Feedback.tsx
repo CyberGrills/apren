@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -55,9 +56,14 @@ export function useFeedback() {
 function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
+  const focusGeneration = useRef(0);
   const heading = useId();
   const messageId = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // React StrictMode replays effect setup/cleanup in development. Invalidate
+    // the simulated cleanup so its deferred focus restoration cannot steal
+    // focus from the newly opened feedback dialog.
+    const generation = ++focusGeneration.current;
     const dialog = ref.current;
     const before =
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -67,11 +73,24 @@ function FeedbackDialog({ feedback, onClose }: { feedback: Feedback; onClose: ()
     // showModal() creates a viewport-wide ::backdrop that can obscure every workspace.
     // Keep the dialog non-modal so the page remains visible and usable behind the notice.
     dialog?.show();
+    // Focus synchronously after the dialog is shown, before paint. A passive effect
+    // can race the browser's native dialog focus handling in route-level failures.
     primary.current?.focus();
     return () => {
       dialog?.close();
       queueMicrotask(() => {
-        if (before?.isConnected && !before.hasAttribute('disabled')) before.focus();
+        if (focusGeneration.current !== generation) return;
+        if (before?.isConnected && !before.hasAttribute('disabled')) {
+          before.focus();
+          return;
+        }
+        // If the notice was opened before the page had a focused control (for
+        // example, during initial data loading), return focus to the main region.
+        const main = document.querySelector<HTMLElement>('#main-content');
+        if (main?.isConnected) {
+          if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+          main.focus();
+        }
       });
     };
   }, []);
