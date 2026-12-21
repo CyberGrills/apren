@@ -27,6 +27,7 @@ export function ExplorePage() {
   const language = useSevenLanguage();
   const { showError } = useFeedback();
   const [aiMessage, setAiMessage] = useState('');
+  const [quickSearch, setQuickSearch] = useState(params.get('q') ?? '');
   const [startDate, setStartDate] = useState(params.get('startDate') ?? '');
   const [endDate, setEndDate] = useState(params.get('endDate') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -149,6 +150,15 @@ export function ExplorePage() {
       return true;
     });
   }, [directoryData, kind, params, nearbySearch]);
+  function quickSearchPlaces(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = quickSearch.trim();
+    const next = new URLSearchParams();
+    next.set('kind', kind);
+    if (term) next.set('q', term);
+    next.set('page', '1');
+    setParams(next);
+  }
   function filter(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -253,18 +263,15 @@ export function ExplorePage() {
         </nav>
         {kind === 'EXPERIENCE' && <IbomFestivalEvents />}
         <div className="explore-filter-toolbar">
-          <span>{language === 'pcm' ? 'Search by location and date, then adjust wetin you need.' : 'Search by destination and dates, then refine your results.'}</span>
-          <button
-            type="button"
-            className="explore-filter-toggle"
-            aria-expanded={filtersOpen}
-            aria-controls="explore-filter-form"
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <SlidersHorizontal size={17} aria-hidden="true" />
-            {filtersOpen ? 'Hide filters' : language === 'pcm' ? 'More options' : 'More filters'}
-          </button>
+          <span>{language === 'pcm' ? 'Search places directly, or open filters to narrow your search.' : 'Search places directly, or show filters to refine your results.'}</span>
         </div>
+        <form className="explore-quick-search" onSubmit={quickSearchPlaces}>
+          <label htmlFor="explore-quick-query"><Search size={17} aria-hidden="true" /> Search places</label>
+          <div className="explore-quick-search-row">
+            <input id="explore-quick-query" className="field-input" value={quickSearch} onChange={(event) => setQuickSearch(event.target.value)} placeholder="Search hotels, restaurants, attractions or a location" maxLength={160} />
+            <button type="submit" className="btn btn-primary">Search</button>
+          </div>
+        </form>
         {isStaySearch && <form className="explore-ai-search" onSubmit={searchWithAssistant} aria-busy={aiLoading}>
             <div className="explore-ai-field">
               <label htmlFor="explore-ai-query">
@@ -297,8 +304,13 @@ export function ExplorePage() {
         </form>}
         <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
           <div className="explore-filter-heading">
-            <SlidersHorizontal size={17} aria-hidden="true" />
-            <span>{language === 'pcm' ? 'Set your search' : 'Make it yours'}</span>
+            <div className="explore-filter-title">
+              <SlidersHorizontal size={17} aria-hidden="true" />
+              <span>{language === 'pcm' ? 'Set your search' : 'Make it yours'}</span>
+            </div>
+            <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
+              <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Show filters'}
+            </button>
           </div>
           <div className="explore-search-mode" role="group" aria-label="Search method">
             <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
