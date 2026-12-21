@@ -3959,3 +3959,157 @@
   padding-top: 1rem;
   font-size: 0.7rem;
 }
+
+
+/* Explore: compact searchable state + one unified location field */
+.explore-search-mode {
+  display: flex;
+  gap: .35rem;
+  padding: .25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+.explore-search-mode button {
+  flex: 1 1 0;
+  min-height: 42px;
+  padding: .6rem .85rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.explore-search-mode button.active {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+.explore-location-fields {
+  display: grid;
+  grid-template-columns: minmax(190px, .72fr) minmax(0, 1.7fr);
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+.explore-state-control,
+.explore-unified-location {
+  position: relative;
+  min-width: 0;
+}
+.explore-state-control label,
+.explore-unified-location label {
+  display: block;
+  margin-bottom: .5rem;
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.explore-state-control input,
+.explore-unified-location input {
+  width: 100%;
+  min-width: 0;
+}
+.explore-location-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  padding: 0 .75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--muted);
+}
+.explore-location-input-wrap input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.explore-location-input-wrap input:focus-visible {
+  outline: 0;
+}
+.explore-location-suggestions {
+  position: absolute;
+  z-index: 30;
+  inset: calc(100% + .35rem) 0 auto;
+  max-height: min(260px, 45dvh);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px var(--shadow);
+}
+.explore-location-suggestions button {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem .8rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: .82rem;
+}
+.explore-location-suggestions button:hover,
+.explore-location-suggestions button.active,
+.explore-location-suggestions button[aria-selected="true"] {
+  background: var(--surface-active);
+}
+.explore-location-suggestions button span {
+  display: grid;
+  gap: .15rem;
+  min-width: 0;
+}
+.explore-location-suggestions button strong {
+  font-weight: 650;
+}
+.explore-location-suggestions button small {
+  color: var(--muted);
+  font-size: .72rem;
+}
+.explore-location-suggestions > p {
+  margin: 0;
+  padding: .7rem .85rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+.explore-location-hint {
+  margin: .5rem 0 0;
+  color: var(--muted);
+  font-size: .7rem;
+  line-height: 1.5;
+}
+.explore-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.explore-filters .explore-location-fields {
+  grid-column: 1 / -1;
+}
+.explore-filters .explore-place-name-field {
+  flex-basis: auto;
+}
+@media (max-width: 640px) {
+  .explore-location-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .9rem;
+  }
+  .explore-search-mode {
+    width: 100%;
+  }
+  .explore-search-mode button {
+    min-width: 0;
+    padding-inline: .45rem;
+    font-size: .76rem;
+  }
+  .explore-location-suggestions {
+    max-height: 220px;
+  }
+}
