@@ -262,11 +262,7 @@ export function ExplorePage() {
           ))}
         </nav>
         {kind === 'EXPERIENCE' && <IbomFestivalEvents />}
-        <div className="explore-filter-toolbar">
-          <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
-            <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Filters'}
-          </button>
-        </div>
+
         {isStaySearch && <form className="explore-ai-search" onSubmit={searchWithAssistant} aria-busy={aiLoading}>
             <div className="explore-ai-field">
               <label htmlFor="explore-ai-query">
@@ -304,6 +300,11 @@ export function ExplorePage() {
             <button type="submit" className="btn btn-primary">Search</button>
           </div>
         </form>
+        <div className="explore-filter-toolbar">
+          <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Filters'}
+          </button>
+        </div>
 
         <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
 
