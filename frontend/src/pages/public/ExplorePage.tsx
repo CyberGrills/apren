@@ -2,7 +2,7 @@ import type { DiscoverySearchResponse, Offering, Sector } from '@7even/contracts
 import { Compass, Hotel, Search, SlidersHorizontal, Utensils } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { StateCityFields } from '../../components/LocationFields.tsx';
+import { ExploreLocationFields } from '../../components/ExploreLocationFields.tsx';
 import {
   EmptyState,
   ErrorNotice,
@@ -27,18 +27,22 @@ export function ExplorePage() {
   const language = useSevenLanguage();
   const { showError } = useFeedback();
   const [aiMessage, setAiMessage] = useState('');
+  const [quickSearch, setQuickSearch] = useState(params.get('q') ?? '');
   const [startDate, setStartDate] = useState(params.get('startDate') ?? '');
   const [endDate, setEndDate] = useState(params.get('endDate') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'location' | 'name'>(params.get('searchMode') === 'name' ? 'name' : 'location');
-  const [placeName, setPlaceName] = useState(params.get('q') ?? '');
-  const [locationText, setLocationText] = useState(params.get('location') ?? '');
+  const [placeName, setPlaceName] = useState(params.get('searchMode') === 'name' ? params.get('q') ?? '' : '');
+  const [locationText, setLocationText] = useState(params.get('searchMode') === 'location' ? params.get('location') ?? params.get('q') ?? '' : '');
+  const [selectedState, setSelectedState] = useState(params.get('state') ?? '');
   useEffect(() => {
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
-    setPlaceName(params.get('q') ?? '');
-    setLocationText(params.get('location') ?? '');
-    setSearchMode(params.get('searchMode') === 'name' ? 'name' : 'location');
+    const nextMode = params.get('searchMode') === 'name' ? 'name' : 'location';
+    setSearchMode(nextMode);
+    setPlaceName(nextMode === 'name' ? params.get('q') ?? '' : '');
+    setLocationText(nextMode === 'location' ? params.get('location') ?? params.get('q') ?? '' : '');
+    setSelectedState(params.get('state') ?? '');
   }, [params]);
   const [aiLoading, setAiLoading] = useState(false);
   const page = Math.min(10000, Math.max(1, Math.trunc(Number(params.get('page')) || 1)));
@@ -146,6 +150,15 @@ export function ExplorePage() {
       return true;
     });
   }, [directoryData, kind, params, nearbySearch]);
+  function quickSearchPlaces(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = quickSearch.trim();
+    const next = new URLSearchParams();
+    next.set('kind', kind);
+    if (term) next.set('q', term);
+    next.set('page', '1');
+    setParams(next);
+  }
   function filter(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -165,21 +178,19 @@ export function ExplorePage() {
       const name = String(form.get('q') ?? '').trim();
       if (name) next.set('q', name);
       next.set('searchMode', 'name');
-      const location = String(form.get('location') ?? '').trim();
-      if (location) next.set('location', location);
-      for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
-        const value = String(form.get(key) ?? '').trim();
-        if (value) next.set(key, value);
-      }
     } else {
-      const filterKeys = isStaySearch
-        ? ['state', 'city', 'location', 'startDate', 'endDate', 'rooms']
-        : ['state', 'city', 'location', 'startDate'];
-      for (const key of filterKeys) {
-        const value = String(form.get(key) ?? '').trim();
-        if (value) next.set(key, value);
+      const place = String(form.get('location') ?? '').trim();
+      const state = String(form.get('state') ?? '').trim();
+      if (place) {
+        next.set('location', place);
+        next.set('q', place);
       }
+      if (state) next.set('state', state);
       next.set('searchMode', 'location');
+    }
+    for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
+      const value = String(form.get(key) ?? '').trim();
+      if (value) next.set(key, value);
     }
     for (const key of ['amenities', 'maxBaseTotalMinor']) {
       const value = params.get(key);
@@ -251,19 +262,7 @@ export function ExplorePage() {
           ))}
         </nav>
         {kind === 'EXPERIENCE' && <IbomFestivalEvents />}
-        <div className="explore-filter-toolbar">
-          <span>{language === 'pcm' ? 'Search by location and date, then adjust wetin you need.' : 'Search by destination and dates, then refine your results.'}</span>
-          <button
-            type="button"
-            className="explore-filter-toggle"
-            aria-expanded={filtersOpen}
-            aria-controls="explore-filter-form"
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <SlidersHorizontal size={17} aria-hidden="true" />
-            {filtersOpen ? 'Hide filters' : language === 'pcm' ? 'More options' : 'More filters'}
-          </button>
-        </div>
+
         {isStaySearch && <form className="explore-ai-search" onSubmit={searchWithAssistant} aria-busy={aiLoading}>
             <div className="explore-ai-field">
               <label htmlFor="explore-ai-query">
@@ -294,11 +293,21 @@ export function ExplorePage() {
               {language === 'pcm' ? 'We use your request to set search filters. 7even supplies the prices and availability wey e get.' : 'Your request goes to OpenAI to turn it into search filters. Prices and availability come from 7even.'}
             </p>
         </form>}
-        <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
-          <div className="explore-filter-heading">
-            <SlidersHorizontal size={17} aria-hidden="true" />
-            <span>{language === 'pcm' ? 'Set your search' : 'Make it yours'}</span>
+        <form className="explore-quick-search" onSubmit={quickSearchPlaces}>
+          <label htmlFor="explore-quick-query"><Search size={17} aria-hidden="true" /> Search places</label>
+          <div className="explore-quick-search-row">
+            <input id="explore-quick-query" className="field-input" value={quickSearch} onChange={(event) => setQuickSearch(event.target.value)} placeholder="Search hotels, restaurants, attractions or a location" maxLength={160} />
+            <button type="submit" className="btn btn-primary">Search</button>
           </div>
+        </form>
+        <div className="explore-filter-toolbar">
+          <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Filters'}
+          </button>
+        </div>
+
+        <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
+
           <div className="explore-search-mode" role="group" aria-label="Search method">
             <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
             <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
@@ -327,23 +336,16 @@ export function ExplorePage() {
             );
           }}>Near me</button>
           {searchMode === 'location' ? (
-            <>
-              <StateCityFields
-                prefix="explore"
-                initialState={params.get('state')}
-                initialCity={params.get('city') ?? ''}
-              />
-              <div className="explore-place-name-field">
-              <label htmlFor="explore-location-text">City, area, address or landmark</label>
-                <input id="explore-location-text" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="e.g. Victoria Island, Lekki Phase 1 or near the airport" maxLength={200} autoComplete="off" />
-              </div>
-            </>
+            <ExploreLocationFields
+              state={selectedState}
+              onStateChange={setSelectedState}
+              value={locationText}
+              onChange={setLocationText}
+            />
           ) : (
             <div className="explore-place-name-field">
               <label htmlFor="explore-place-name">Place or business name</label>
-              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="e.g. Four Points by Sheraton, a restaurant or gallery" maxLength={160} autoComplete="off" />
-              <label htmlFor="explore-name-location">Narrow by location (optional)</label>
-              <input id="explore-name-location" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="City, area or landmark" maxLength={200} autoComplete="off" />
+              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="Type a hotel, restaurant, attraction or venue name" maxLength={160} autoComplete="off" />
             </div>
           )}
           <div>
