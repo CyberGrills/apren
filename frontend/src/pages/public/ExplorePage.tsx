@@ -306,7 +306,7 @@ export function ExplorePage() {
           <div className="explore-filter-heading">
             <div className="explore-filter-title">
               <SlidersHorizontal size={17} aria-hidden="true" />
-              <span>{language === 'pcm' ? 'Set your search' : 'Make it yours'}</span>
+              <span>Filters</span>
             </div>
             <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
               <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Show filters'}
