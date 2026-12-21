@@ -4113,3 +4113,60 @@
     max-height: 220px;
   }
 }
+
+/* Explore search panel: keep search modes and inputs hidden until the filter control opens. */
+.explore-filters {
+  display: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.explore-filters.is-open {
+  display: grid;
+}
+.explore-filters .explore-filter-heading {
+  grid-column: 1 / -1;
+}
+.explore-filters .explore-search-mode {
+  grid-column: span 2;
+  width: 100%;
+  min-width: 0;
+}
+.explore-filters .explore-nearby-button {
+  grid-column: span 2;
+  justify-self: end;
+}
+.explore-filters .explore-location-fields,
+.explore-filters .explore-place-name-field {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+.explore-filters > div:not(.explore-filter-heading),
+.explore-filters > button,
+.explore-filters > label,
+.explore-filters > input {
+  min-width: 0;
+}
+.explore-filters > button[type="submit"] {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+@media (max-width: 760px) {
+  .explore-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .explore-filters .explore-search-mode,
+  .explore-filters .explore-nearby-button,
+  .explore-filters .explore-location-fields,
+  .explore-filters .explore-place-name-field,
+  .explore-filters > button[type="submit"] {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 480px) {
+  .explore-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
