@@ -263,15 +263,10 @@ export function ExplorePage() {
         </nav>
         {kind === 'EXPERIENCE' && <IbomFestivalEvents />}
         <div className="explore-filter-toolbar">
-          <span>{language === 'pcm' ? 'Search places directly, or open filters to narrow your search.' : 'Search places directly, or show filters to refine your results.'}</span>
+          <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Filters'}
+          </button>
         </div>
-        <form className="explore-quick-search" onSubmit={quickSearchPlaces}>
-          <label htmlFor="explore-quick-query"><Search size={17} aria-hidden="true" /> Search places</label>
-          <div className="explore-quick-search-row">
-            <input id="explore-quick-query" className="field-input" value={quickSearch} onChange={(event) => setQuickSearch(event.target.value)} placeholder="Search hotels, restaurants, attractions or a location" maxLength={160} />
-            <button type="submit" className="btn btn-primary">Search</button>
-          </div>
-        </form>
         {isStaySearch && <form className="explore-ai-search" onSubmit={searchWithAssistant} aria-busy={aiLoading}>
             <div className="explore-ai-field">
               <label htmlFor="explore-ai-query">
@@ -302,16 +297,16 @@ export function ExplorePage() {
               {language === 'pcm' ? 'We use your request to set search filters. 7even supplies the prices and availability wey e get.' : 'Your request goes to OpenAI to turn it into search filters. Prices and availability come from 7even.'}
             </p>
         </form>}
-        <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
-          <div className="explore-filter-heading">
-            <div className="explore-filter-title">
-              <SlidersHorizontal size={17} aria-hidden="true" />
-              <span>Filters</span>
-            </div>
-            <button type="button" className="explore-filter-toggle" aria-expanded={filtersOpen} aria-controls="explore-filter-form" onClick={() => setFiltersOpen((open) => !open)}>
-              <SlidersHorizontal size={17} aria-hidden="true" /> {filtersOpen ? 'Hide filters' : 'Show filters'}
-            </button>
+        <form className="explore-quick-search" onSubmit={quickSearchPlaces}>
+          <label htmlFor="explore-quick-query"><Search size={17} aria-hidden="true" /> Search places</label>
+          <div className="explore-quick-search-row">
+            <input id="explore-quick-query" className="field-input" value={quickSearch} onChange={(event) => setQuickSearch(event.target.value)} placeholder="Search hotels, restaurants, attractions or a location" maxLength={160} />
+            <button type="submit" className="btn btn-primary">Search</button>
           </div>
+        </form>
+
+        <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
+
           <div className="explore-search-mode" role="group" aria-label="Search method">
             <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
             <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
