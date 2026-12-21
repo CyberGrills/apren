@@ -2,7 +2,7 @@ import type { DiscoverySearchResponse, Offering, Sector } from '@7even/contracts
 import { Compass, Hotel, Search, SlidersHorizontal, Utensils } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { StateCityFields } from '../../components/LocationFields.tsx';
+import { ExploreLocationFields } from '../../components/ExploreLocationFields.tsx';
 import {
   EmptyState,
   ErrorNotice,
@@ -31,14 +31,17 @@ export function ExplorePage() {
   const [endDate, setEndDate] = useState(params.get('endDate') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<'location' | 'name'>(params.get('searchMode') === 'name' ? 'name' : 'location');
-  const [placeName, setPlaceName] = useState(params.get('q') ?? '');
-  const [locationText, setLocationText] = useState(params.get('location') ?? '');
+  const [placeName, setPlaceName] = useState(params.get('searchMode') === 'name' ? params.get('q') ?? '' : '');
+  const [locationText, setLocationText] = useState(params.get('searchMode') === 'location' ? params.get('location') ?? params.get('q') ?? '' : '');
+  const [selectedState, setSelectedState] = useState(params.get('state') ?? '');
   useEffect(() => {
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
-    setPlaceName(params.get('q') ?? '');
-    setLocationText(params.get('location') ?? '');
-    setSearchMode(params.get('searchMode') === 'name' ? 'name' : 'location');
+    const nextMode = params.get('searchMode') === 'name' ? 'name' : 'location';
+    setSearchMode(nextMode);
+    setPlaceName(nextMode === 'name' ? params.get('q') ?? '' : '');
+    setLocationText(nextMode === 'location' ? params.get('location') ?? params.get('q') ?? '' : '');
+    setSelectedState(params.get('state') ?? '');
   }, [params]);
   const [aiLoading, setAiLoading] = useState(false);
   const page = Math.min(10000, Math.max(1, Math.trunc(Number(params.get('page')) || 1)));
@@ -165,21 +168,19 @@ export function ExplorePage() {
       const name = String(form.get('q') ?? '').trim();
       if (name) next.set('q', name);
       next.set('searchMode', 'name');
-      const location = String(form.get('location') ?? '').trim();
-      if (location) next.set('location', location);
-      for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
-        const value = String(form.get(key) ?? '').trim();
-        if (value) next.set(key, value);
-      }
     } else {
-      const filterKeys = isStaySearch
-        ? ['state', 'city', 'location', 'startDate', 'endDate', 'rooms']
-        : ['state', 'city', 'location', 'startDate'];
-      for (const key of filterKeys) {
-        const value = String(form.get(key) ?? '').trim();
-        if (value) next.set(key, value);
+      const place = String(form.get('location') ?? '').trim();
+      const state = String(form.get('state') ?? '').trim();
+      if (place) {
+        next.set('location', place);
+        next.set('q', place);
       }
+      if (state) next.set('state', state);
       next.set('searchMode', 'location');
+    }
+    for (const key of (isStaySearch ? ['startDate', 'endDate', 'rooms'] : ['startDate'])) {
+      const value = String(form.get(key) ?? '').trim();
+      if (value) next.set(key, value);
     }
     for (const key of ['amenities', 'maxBaseTotalMinor']) {
       const value = params.get(key);
@@ -327,23 +328,16 @@ export function ExplorePage() {
             );
           }}>Near me</button>
           {searchMode === 'location' ? (
-            <>
-              <StateCityFields
-                prefix="explore"
-                initialState={params.get('state')}
-                initialCity={params.get('city') ?? ''}
-              />
-              <div className="explore-place-name-field">
-              <label htmlFor="explore-location-text">City, area, address or landmark</label>
-                <input id="explore-location-text" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="e.g. Victoria Island, Lekki Phase 1 or near the airport" maxLength={200} autoComplete="off" />
-              </div>
-            </>
+            <ExploreLocationFields
+              state={selectedState}
+              onStateChange={setSelectedState}
+              value={locationText}
+              onChange={setLocationText}
+            />
           ) : (
             <div className="explore-place-name-field">
               <label htmlFor="explore-place-name">Place or business name</label>
-              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="e.g. Four Points by Sheraton, a restaurant or gallery" maxLength={160} autoComplete="off" />
-              <label htmlFor="explore-name-location">Narrow by location (optional)</label>
-              <input id="explore-name-location" name="location" value={locationText} onChange={(event) => setLocationText(event.target.value)} placeholder="City, area or landmark" maxLength={200} autoComplete="off" />
+              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="Type a hotel, restaurant, attraction or venue name" maxLength={160} autoComplete="off" />
             </div>
           )}
           <div>
