@@ -83,6 +83,7 @@ export function ExplorePage() {
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [discoveryRevision, setDiscoveryRevision] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: discoveryRevision intentionally retriggers this request when the user retries discovery.
   useEffect(() => {
     if (!discoveryPath) {
       setExternalDiscovery(null);
@@ -308,10 +309,10 @@ export function ExplorePage() {
 
         <form id="explore-filter-form" className={`explore-filters ${filtersOpen ? 'is-open' : ''}`} key={params.toString()} onSubmit={filter}>
 
-          <div className="explore-search-mode" role="group" aria-label="Search method">
+          <fieldset className="explore-search-mode" aria-label="Search method" style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
             <button type="button" className={searchMode === 'location' ? 'active' : ''} aria-pressed={searchMode === 'location'} onClick={() => setSearchMode('location')}>Search by location</button>
             <button type="button" className={searchMode === 'name' ? 'active' : ''} aria-pressed={searchMode === 'name'} onClick={() => setSearchMode('name')}>Search by name</button>
-          </div>
+          </fieldset>
           <button type="button" className="btn btn-secondary explore-nearby-button" onClick={() => {
             if (!navigator.geolocation) {
               showError('Location access is not supported by this browser. Search by city or area instead.');
