@@ -375,7 +375,7 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   assert.match(explore, /\/directory\?kind=/);
   assert.match(explore, /offering\.businessId === profile\.id/);
   assert.match(explore, /sevenPartnerDirectoryListings/);
-  assert.match(explore, /const candidates = kind === 'STAY'/);
+  assert.match(explore, /const candidates = nearbySearch\s*\?\s*\[\]\s*:\s*kind === 'STAY'\s*\?\s*sevenPartnerDirectoryListings/);
   assert.match(explore, /listing\.kind !== kind/);
   assert.match(explore, /BusinessDirectoryCard key=\{profile\.id\}/);
   assert.match(explore, /DirectoryListingCard key=\{listing\.id\}/);
