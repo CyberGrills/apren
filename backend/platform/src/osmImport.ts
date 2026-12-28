@@ -115,8 +115,8 @@ export function normalizeOSMFeature(feature: OSMGeoJSONFeature): OSMPlaceRecord 
   if (!classification || !center || !sourceId) return null;
 
   const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
-  const address = clean(tags['addr:full']) ?? [street, tags['addr:suburb'], tags['addr:district']]
-    .filter(Boolean).join(', ') || null;
+  const address = clean(tags['addr:full']) ?? ([street, tags['addr:suburb'], tags['addr:district']]
+    .filter(Boolean).join(', ') || null);
   const city = clean(tags['addr:city']) ?? clean(tags['addr:town']) ?? clean(tags['addr:village'])
     ?? clean(tags.city) ?? clean(tags.town) ?? clean(tags.village);
   const state = clean(tags['addr:state']) ?? clean(tags['is_in:state']) ?? clean(tags.state);
