@@ -40,7 +40,7 @@ npm --workspace @7even/platform run import:osm:nigeria -- \
 
 The importer:
 
-1. Acquires a PostgreSQL advisory lock so two national imports cannot publish concurrently.
+1. Inserts a RUNNING batch under a unique partial index, preventing two national imports for the same scope from running concurrently without relying on session locks (important when using pooled PostgreSQL connections).
 2. Creates an auditable import batch and records the PBF SHA-256.
 3. Uses `osmium tags-filter` to retain the configured hospitality and attraction tags.
 4. Streams GeoJSON Text Sequences from `osmium export`; it does not load the national extract into Node memory.
