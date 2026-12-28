@@ -8,7 +8,8 @@
     "dev": "node --watch src/server.ts",
     "migrate": "node src/migrate.ts",
     "seed": "node src/seed.ts",
-    "test": "node --test --test-isolation=none ../../tests/integration/*.test.ts"
+    "test": "node --test --test-isolation=none ../../tests/integration/*.test.ts",
+    "import:osm:nigeria": "node --env-file-if-exists=../../.env src/importOsmNigeria.ts"
   },
   "dependencies": {
     "@7even/contracts": "*",
