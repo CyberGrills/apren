@@ -160,7 +160,9 @@ async function main(): Promise<void> {
        VALUES ($1, $2, 'NG') RETURNING import_batch_id`,
       [basename(resolvedInput), sha256],
     );
-    batchId = batch.rows[0].import_batch_id;
+    const createdBatch = batch.rows[0];
+    if (!createdBatch) throw new Error('The OSM import batch could not be created.');
+    batchId = createdBatch.import_batch_id;
 
     const filteredPath = join(workDir, 'nigeria-hospitality.osm.pbf');
     await runOsmium(['tags-filter', resolvedInput, '-o', filteredPath, ...OSM_FILTERS]);
@@ -172,6 +174,10 @@ async function main(): Promise<void> {
       child.once('error', reject);
       child.once('close', (code) => resolvePromise(code ?? 1));
     });
+    if (!child.stdout) {
+      child.kill();
+      throw new Error('osmium export did not provide a readable output stream.');
+    }
     const lines = createInterface({ input: child.stdout });
 
     for await (const line of lines) {
