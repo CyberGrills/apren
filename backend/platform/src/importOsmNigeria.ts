@@ -178,22 +178,24 @@ async function main(): Promise<void> {
       const json = line.replace(/^\u001e/, '').trim();
       if (!json) continue;
       recordsSeen += 1;
+      let feature: OSMGeoJSONFeature;
       try {
-        const feature = JSON.parse(json) as OSMGeoJSONFeature;
-        const record = normalizeOSMFeature(feature);
-        if (!record) {
-          recordsSkipped += 1;
-          continue;
-        }
-        buffer.push(record);
-        if (buffer.length >= batchSize) {
-          const insert = insertValues(batchId, buffer);
-          await client.query(insert.sql, insert.values);
-          staged += buffer.length;
-          buffer = [];
-        }
+        feature = JSON.parse(json) as OSMGeoJSONFeature;
       } catch {
         recordsSkipped += 1;
+        continue;
+      }
+      const record = normalizeOSMFeature(feature);
+      if (!record) {
+        recordsSkipped += 1;
+        continue;
+      }
+      buffer.push(record);
+      if (buffer.length >= batchSize) {
+        const insert = insertValues(batchId, buffer);
+        await client.query(insert.sql, insert.values);
+        staged += buffer.length;
+        buffer = [];
       }
     }
 
