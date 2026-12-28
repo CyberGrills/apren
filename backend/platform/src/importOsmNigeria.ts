@@ -165,7 +165,7 @@ async function main(): Promise<void> {
     const filteredPath = join(workDir, 'nigeria-hospitality.osm.pbf');
     await runOsmium(['tags-filter', resolvedInput, '-o', filteredPath, ...OSM_FILTERS]);
 
-    const child = spawn('osmium', ['export', filteredPath, '-f', 'geojsonseq', '-o', '-'], {
+    const child = spawn('osmium', ['export', filteredPath, '-f', 'geojsonseq', '-o', '-', '-a', 'type,id'], {
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     const exportClosed = new Promise<number>((resolvePromise, reject) => {
