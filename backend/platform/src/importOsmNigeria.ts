@@ -141,20 +141,12 @@ async function main(): Promise<void> {
   const client = await pool.connect();
   const workDir = await mkdtemp(join(tmpdir(), 'seven-osm-ng-'));
   let batchId: string | undefined;
-  let lockHeld = false;
   let recordsSeen = 0;
   let recordsSkipped = 0;
   let staged = 0;
   let buffer: OSMPlaceRecord[] = [];
 
   try {
-    const lock = await client.query<{ locked: boolean }>(
-      'SELECT pg_try_advisory_lock(hashtext($1)) AS locked',
-      ['seven:nigeria:osm:full-import'],
-    );
-    lockHeld = Boolean(lock.rows[0]?.locked);
-    if (!lockHeld) throw new Error('Another Nigeria OSM import is already running.');
-
     const batch = await client.query<{ import_batch_id: string }>(
       `INSERT INTO seven.osm_import_batches (source_file_name, source_file_sha256, source_scope)
        VALUES ($1, $2, 'NG') RETURNING import_batch_id`,
@@ -259,9 +251,6 @@ async function main(): Promise<void> {
     }
     throw error;
   } finally {
-    if (lockHeld) {
-      await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['seven:nigeria:osm:full-import']).catch(() => undefined);
-    }
     client.release();
     await pool.end();
     await rm(workDir, { recursive: true, force: true });
