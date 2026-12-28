@@ -5,7 +5,8 @@ CREATE TABLE seven.osm_import_batches (
   source_name text NOT NULL DEFAULT 'OPENSTREETMAP',
   source_scope text NOT NULL DEFAULT 'NG',
   source_file_name text NOT NULL,
-  source_file_sha256 text NOT NULL CHECK (source_file_sha256 ~ '^[0-9a-f]{64}  status text NOT NULL DEFAULT 'RUNNING'
+  source_file_sha256 text NOT NULL CHECK (length(source_file_sha256) = 64 AND source_file_sha256 !~ '[^0-9a-f]'),
+  status text NOT NULL DEFAULT 'RUNNING'
     CHECK (status IN ('RUNNING','COMPLETED','FAILED')),
   records_seen bigint NOT NULL DEFAULT 0 CHECK (records_seen >= 0),
   records_staged bigint NOT NULL DEFAULT 0 CHECK (records_staged >= 0),
