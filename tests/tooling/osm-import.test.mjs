@@ -56,6 +56,20 @@ describe('Nigeria OpenStreetMap importer normalization', () => {
     assert.equal(place.sourceUrl, 'https://www.openstreetmap.org/node/12345');
   });
 
+  it('uses Osmium type and numeric ID attributes when feature.id is absent', () => {
+    const place = normalizeOSMFeature({
+      properties: {
+        '@type': 'way',
+        '@id': 98765,
+        name: 'Mapped Guest House',
+        tourism: 'guest_house',
+      },
+      geometry: { type: 'Point', coordinates: [7.9, 5.0] },
+    });
+    assert.equal(place?.sourceId, 'way/98765');
+    assert.equal(place?.kind, 'STAY');
+  });
+
   it('uses a bounded geometry centre for polygon features', () => {
     const center = geometryCenter({
       geometry: {
