@@ -14,7 +14,7 @@ OSM data is licensed under the Open Database License (ODbL). Keep the source ide
 - `osmium-tool` installed on the machine or worker that runs the import.
 - A database connection with the privileges granted by migration `054_nigeria_osm_external_places.sql`.
 - The migration applied through the repository migration process before running the importer.
-- Enough temporary disk space for the filtered PBF. The input extract itself is not committed to Git.
+- Enough temporary disk space for the filtered PBF. The input extract itself is not committed to Git.\n- A worker with enough RAM for `osmium export` to build way/area geometries; memory use depends on the extract and index type, so benchmark the Nigeria file before selecting the worker size.
 
 ## Download the nationwide extract
 
