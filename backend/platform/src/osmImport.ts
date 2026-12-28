@@ -106,8 +106,9 @@ function osmIdentity(feature: OSMGeoJSONFeature, tags: Record<string, string>): 
   const raw = typeof feature.id === 'string' ? feature.id : '';
   const match = /^(node|way|relation)\/(\d+)$/.exec(raw);
   if (match) return `${match[1]}/${match[2]}`;
-  const type = tags['@type'] ?? clean(feature.properties?.type);
-  const id = tags['@id'] ?? clean(feature.properties?.id);
+  const type = tags['@type'] ?? clean(feature.properties?.['@type']) ?? clean(feature.properties?.type);
+  const rawId = tags['@id'] ?? feature.properties?.['@id'] ?? feature.properties?.id;
+  const id = typeof rawId === 'number' && Number.isSafeInteger(rawId) ? String(rawId) : clean(rawId);
   if (type && id && ['node', 'way', 'relation'].includes(type) && /^\d+$/.test(id)) return `${type}/${id}`;
   return null;
 }
