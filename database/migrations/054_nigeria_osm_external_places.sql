@@ -72,6 +72,8 @@ CREATE INDEX external_places_active_category_state_city_idx
 CREATE INDEX external_places_active_location_idx
   ON seven.external_places (country_code, latitude, longitude) WHERE is_active = true;
 CREATE INDEX osm_place_staging_batch_idx ON seven.osm_place_staging (import_batch_id);
+CREATE UNIQUE INDEX osm_import_one_running_batch_idx
+  ON seven.osm_import_batches (source_scope) WHERE status = 'RUNNING';
 
 COMMENT ON TABLE seven.external_places IS
   'Externally discovered places. OSM records are not 7EVEN businesses, verified partners, offerings or bookable inventory.';
