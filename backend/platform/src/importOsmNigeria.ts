@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve, basename } from 'node:path';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { PoolClient } from 'pg';
 import { createPool } from './db.ts';
 import { normalizeOSMFeature } from './osmImport.ts';
 import type { OSMGeoJSONFeature, OSMPlaceRecord } from './osmImport.ts';
@@ -68,7 +70,7 @@ async function runOsmium(args: string[]): Promise<void> {
   });
 }
 
-async function publish(client: Awaited<ReturnType<ReturnType<typeof createPool>['connect']>>, batchId: string): Promise<void> {
+async function publish(client: PoolClient, batchId: string): Promise<number> {
   await client.query('BEGIN');
   try {
     await client.query(`
@@ -203,7 +205,7 @@ async function main(): Promise<void> {
       input: basename(resolvedInput),
       sha256,
       recordsSeen,
-      recordsPublished: staged,
+      recordsPublished,
       recordsSkipped,
       attribution: '© OpenStreetMap contributors',
     }, null, 2));
