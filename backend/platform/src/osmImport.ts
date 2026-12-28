@@ -86,10 +86,18 @@ export function geometryCenter(feature: OSMGeoJSONFeature): { latitude: number; 
   const pairs: Array<[number, number]> = [];
   coordinatePairs(geometry.coordinates, pairs);
   if (!pairs.length) return null;
-  const longitudes = pairs.map(([longitude]) => longitude);
-  const latitudes = pairs.map(([, latitude]) => latitude);
-  const longitude = (Math.min(...longitudes) + Math.max(...longitudes)) / 2;
-  const latitude = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
+  let minLongitude = Number.POSITIVE_INFINITY;
+  let maxLongitude = Number.NEGATIVE_INFINITY;
+  let minLatitude = Number.POSITIVE_INFINITY;
+  let maxLatitude = Number.NEGATIVE_INFINITY;
+  for (const [longitudeValue, latitudeValue] of pairs) {
+    minLongitude = Math.min(minLongitude, longitudeValue);
+    maxLongitude = Math.max(maxLongitude, longitudeValue);
+    minLatitude = Math.min(minLatitude, latitudeValue);
+    maxLatitude = Math.max(maxLatitude, latitudeValue);
+  }
+  const longitude = (minLongitude + maxLongitude) / 2;
+  const latitude = (minLatitude + maxLatitude) / 2;
   if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
   return { latitude, longitude };
 }
