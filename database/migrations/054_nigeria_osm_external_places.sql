@@ -82,6 +82,10 @@ COMMENT ON TABLE seven.osm_import_batches IS
 COMMENT ON TABLE seven.osm_place_staging IS
   'Batch-isolated staging rows. Search must read seven.external_places, never this table.';
 
+ALTER TABLE seven.osm_import_batches OWNER TO seven_owner;
+ALTER TABLE seven.external_places OWNER TO seven_owner;
+ALTER TABLE seven.osm_place_staging OWNER TO seven_owner;
+
 ALTER TABLE seven.osm_import_batches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seven.external_places ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seven.osm_place_staging ENABLE ROW LEVEL SECURITY;
