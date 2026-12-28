@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, basename } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import type { PoolClient } from 'pg';
 import { createPool } from './db.ts';
 import { normalizeOSMFeature } from './osmImport.ts';
@@ -93,21 +93,29 @@ async function publish(client: PoolClient, batchId: string): Promise<number> {
         import_batch_id=EXCLUDED.import_batch_id, last_seen_at=now(),
         is_active=true, updated_at=now()
     `, [batchId]);
+
+    const staged = await client.query<{ count: string }>(
+      'SELECT count(*)::text AS count FROM seven.osm_place_staging WHERE import_batch_id=$1',
+      [batchId],
+    );
+    const publishedCount = Number(staged.rows[0]?.count ?? 0);
+
     await client.query(`
       UPDATE seven.external_places
       SET is_active=false, updated_at=now()
       WHERE source='OPENSTREETMAP' AND country_code='ng'
         AND is_active=true AND import_batch_id IS DISTINCT FROM $1
     `, [batchId]);
+
     await client.query(
       `UPDATE seven.osm_import_batches
-       SET status='COMPLETED', completed_at=now(),
-         records_staged=(SELECT count(*) FROM seven.osm_place_staging WHERE import_batch_id=$1)
+       SET status='COMPLETED', completed_at=now(), records_staged=$2
        WHERE import_batch_id=$1 AND status='RUNNING'`,
-      [batchId],
+      [batchId, publishedCount],
     );
     await client.query('DELETE FROM seven.osm_place_staging WHERE import_batch_id=$1', [batchId]);
     await client.query('COMMIT');
+    return publishedCount;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -116,15 +124,19 @@ async function publish(client: PoolClient, batchId: string): Promise<number> {
 
 async function main(): Promise<void> {
   const inputPath = argument('--input');
-  if (!inputPath) throw new Error('Usage: npm run import:osm:nigeria -- --input /path/to/nigeria-latest.osm.pbf [--batch-size 250]');
+  if (!inputPath) {
+    throw new Error('Usage: npm run import:osm:nigeria -- --input /path/to/nigeria-latest.osm.pbf [--batch-size 250]');
+  }
   const resolvedInput = resolve(inputPath);
   const batchSize = Number(argument('--batch-size') ?? 250);
   if (!Number.isInteger(batchSize) || batchSize < 50 || batchSize > 1000) {
     throw new Error('--batch-size must be an integer between 50 and 1000.');
   }
+
   const checksum = createHash('sha256');
   for await (const chunk of createReadStream(resolvedInput)) checksum.update(chunk);
   const sha256 = checksum.digest('hex');
+
   const pool = createPool(undefined, { max: 2 });
   const client = await pool.connect();
   const workDir = await mkdtemp(join(tmpdir(), 'seven-osm-ng-'));
@@ -142,10 +154,11 @@ async function main(): Promise<void> {
     );
     lockHeld = Boolean(lock.rows[0]?.locked);
     if (!lockHeld) throw new Error('Another Nigeria OSM import is already running.');
+
     const batch = await client.query<{ import_batch_id: string }>(
-      `INSERT INTO seven.osm_import_batches (source_file_name, source_scope)
-       VALUES ($1, 'NG') RETURNING import_batch_id`,
-      [basename(resolvedInput)],
+      `INSERT INTO seven.osm_import_batches (source_file_name, source_file_sha256, source_scope)
+       VALUES ($1, $2, 'NG') RETURNING import_batch_id`,
+      [basename(resolvedInput), sha256],
     );
     batchId = batch.rows[0].import_batch_id;
 
@@ -155,8 +168,12 @@ async function main(): Promise<void> {
     const child = spawn('osmium', ['export', filteredPath, '-f', 'geojsonseq', '-o', '-'], {
       stdio: ['ignore', 'pipe', 'inherit'],
     });
-    child.once('error', (error) => { throw error; });
+    const exportClosed = new Promise<number>((resolvePromise, reject) => {
+      child.once('error', reject);
+      child.once('close', (code) => resolvePromise(code ?? 1));
+    });
     const lines = createInterface({ input: child.stdout });
+
     for await (const line of lines) {
       const json = line.replace(/^\u001e/, '').trim();
       if (!json) continue;
@@ -179,10 +196,8 @@ async function main(): Promise<void> {
         recordsSkipped += 1;
       }
     }
-    const exitCode = await new Promise<number>((resolvePromise, reject) => {
-      child.once('error', reject);
-      child.once('close', (code) => resolvePromise(code ?? 1));
-    });
+
+    const exitCode = await exportClosed;
     if (exitCode !== 0) throw new Error(`osmium export exited with status ${exitCode}`);
     if (buffer.length) {
       const insert = insertValues(batchId, buffer);
@@ -190,13 +205,28 @@ async function main(): Promise<void> {
       staged += buffer.length;
     }
 
+    const stagedResult = await client.query<{ count: string }>(
+      'SELECT count(*)::text AS count FROM seven.osm_place_staging WHERE import_batch_id=$1',
+      [batchId],
+    );
+    const uniqueStaged = Number(stagedResult.rows[0]?.count ?? 0);
+    const activeResult = await client.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM seven.external_places
+       WHERE source='OPENSTREETMAP' AND country_code='ng' AND is_active=true`,
+    );
+    const previouslyActive = Number(activeResult.rows[0]?.count ?? 0);
+    const minimumExpected = Math.max(100, Math.ceil(previouslyActive * 0.85));
+    if (uniqueStaged < minimumExpected) {
+      throw new Error(`Safety stop: staged ${uniqueStaged} records; expected at least ${minimumExpected} before replacing the nationwide index.`);
+    }
+
     await client.query(
       `UPDATE seven.osm_import_batches
        SET records_seen=$2, records_staged=$3, records_skipped=$4
        WHERE import_batch_id=$1`,
-      [batchId, recordsSeen, staged, recordsSkipped],
+      [batchId, recordsSeen, uniqueStaged, recordsSkipped],
     );
-    await publish(client, batchId);
+    const recordsPublished = await publish(client, batchId);
     console.info(JSON.stringify({
       status: 'COMPLETED',
       importBatchId: batchId,
@@ -221,14 +251,16 @@ async function main(): Promise<void> {
     }
     throw error;
   } finally {
-    if (lockHeld) await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['seven:nigeria:osm:full-import']).catch(() => undefined);
+    if (lockHeld) {
+      await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['seven:nigeria:osm:full-import']).catch(() => undefined);
+    }
     client.release();
     await pool.end();
     await rm(workDir, { recursive: true, force: true });
   }
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
