@@ -10,9 +10,14 @@ export function buildExploreDiscoveryPath(params: URLSearchParams, kind: string)
     return `/discovery/search?${query.toString()}`;
   }
 
-  // A business name is not a geographic search origin. Name searches are
-  // served by the 7EVEN business directory and published-offering indexes.
-  if (params.get('searchMode') === 'name') return null;
+  // Name searches go directly to external discovery; they must not be
+  // geocoded as if the business name were a geographic search origin.
+  if (params.get('searchMode') === 'name') {
+    const name = params.get('q')?.trim();
+    if (!name) return null;
+    query.set('q', name);
+    return `/discovery/search?${query.toString()}`;
+  }
 
   const location = params.get('location')?.trim()
     || [params.get('city'), params.get('state')].filter(Boolean).join(', ')
