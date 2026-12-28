@@ -537,12 +537,18 @@ export function createApp(options: AppOptions = {}) {
     const searchText = req.query.q === undefined
       ? ''
       : z.string().trim().max(160).parse(req.query.q);
+    const searchMode = req.query.searchMode === undefined
+      ? 'all'
+      : z.enum(['all', 'name', 'location']).parse(req.query.searchMode);
     const page = Math.max(1, Math.min(10000, Number(req.query.page) || 1));
     const pageSize = Math.max(1, Math.min(100, Number(req.query.pageSize) || 100));
     const where = `listing_status='DIRECTORY_ONLY' AND is_bookable=false
       AND ($1='ALL' OR kind=$1)
       AND ($2='' OR state_name=$2)
-      AND ($3='' OR lower(concat_ws(' ',display_name,state_name,city,area,address_text)) LIKE '%' || lower($3) || '%')`;
+      AND ($3='' OR
+        ($4='name' AND lower(display_name) LIKE '%' || lower($3) || '%') OR
+        ($4='location' AND lower(concat_ws(' ',state_name,city,area,address_text)) LIKE '%' || lower($3) || '%') OR
+        ($4='all' AND lower(concat_ws(' ',display_name,state_name,city,area,address_text)) LIKE '%' || lower($3) || '%'))`;
     const businessCte = `WITH approved_businesses AS (
       SELECT b.business_id, b.slug, b.business_name, b.city, b.details,
              venue.venue_name, venue.address_line
@@ -563,7 +569,10 @@ export function createApp(options: AppOptions = {}) {
     const businessWhere = `upper(details->>'sector') IN ('STAY', 'DINING', 'EXPERIENCE')
       AND ($1='ALL' OR upper(details->>'sector')=$1)
       AND ($2='' OR details->>'state'=$2)
-      AND ($3='' OR lower(concat_ws(' ',business_name,city,details->>'state',venue_name,address_line)) LIKE '%' || lower($3) || '%')`;
+      AND ($3='' OR
+        ($4='name' AND lower(concat_ws(' ',business_name,venue_name)) LIKE '%' || lower($3) || '%') OR
+        ($4='location' AND lower(concat_ws(' ',city,details->>'state',address_line)) LIKE '%' || lower($3) || '%') OR
+        ($4='all' AND lower(concat_ws(' ',business_name,city,details->>'state',venue_name,address_line)) LIKE '%' || lower($3) || '%'))`;
     const [states, totalRow, listings, businessTotalRow, businesses] = await Promise.all([
       rows<{ stateName: string; capital: string; region: string; hotelDirectoryUrl: string }>(
         pool,
@@ -574,7 +583,7 @@ export function createApp(options: AppOptions = {}) {
       one<{ total: number }>(
         pool,
         `SELECT count(*)::int AS total FROM seven.discovery_listings WHERE ${where}`,
-        [kind, state, searchText],
+        [kind, state, searchText, searchMode],
       ),
       rows(
         pool,
@@ -587,7 +596,7 @@ export function createApp(options: AppOptions = {}) {
          FROM seven.discovery_listings WHERE ${where}
          ORDER BY state_name COLLATE "C", city COLLATE "C", display_name COLLATE "C"
          LIMIT $4 OFFSET $5`,
-        [kind, state, searchText, pageSize, (page - 1) * pageSize],
+        [kind, state, searchText, searchMode, pageSize, (page - 1) * pageSize],
       ),
       one<{ total: number }>(
         pool,
@@ -595,7 +604,7 @@ export function createApp(options: AppOptions = {}) {
          SELECT count(*)::int AS total
          FROM approved_businesses
          WHERE ${businessWhere}`,
-        [kind, state, searchText],
+        [kind, state, searchText, searchMode],
       ),
       rows(
         pool,
@@ -624,7 +633,7 @@ export function createApp(options: AppOptions = {}) {
          WHERE ${businessWhere}
          ORDER BY details->>'state' COLLATE "C", city COLLATE "C", business_name COLLATE "C"
          LIMIT $4 OFFSET $5`,
-        [kind, state, searchText, pageSize, (page - 1) * pageSize],
+        [kind, state, searchText, searchMode, pageSize, (page - 1) * pageSize],
       ),
     ]);
     const businessesWithPhotos = await Promise.all(businesses.map(async (business) => {
@@ -680,6 +689,9 @@ export function createApp(options: AppOptions = {}) {
     const city = req.query.city === undefined ? '' : z.string().trim().max(160).parse(req.query.city);
     const state = C.nigeriaStateInput.parse(req.query.state) ?? '';
     const searchText = req.query.q === undefined ? '' : z.string().trim().max(160).parse(req.query.q);
+    const searchMode = req.query.searchMode === undefined
+      ? 'all'
+      : z.enum(['all', 'name', 'location']).parse(req.query.searchMode);
 
     if (requestedKind === 'STAY') {
       const businessVerificationGate =
@@ -734,7 +746,10 @@ export function createApp(options: AppOptions = {}) {
            AND ${businessVerificationGate}
            AND ($7='' OR lower(btrim(o.details->>'state'))=lower($7))
            AND ($1='' OR ($7='' AND lower(o.city) LIKE $1) OR ($7<>'' AND lower(btrim(o.city))=$1))
-           AND ($8='' OR lower(concat_ws(' ',o.title,o.details->>'title',b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($8) || '%')
+           AND ($8='' OR
+             ($9='name' AND lower(concat_ws(' ',o.title,o.details->>'title',b.business_name)) LIKE '%' || lower($8) || '%') OR
+             ($9='location' AND lower(concat_ws(' ',o.city,o.details->>'state',o.details->>'address')) LIKE '%' || lower($8) || '%') OR
+             ($9='all' AND lower(concat_ws(' ',o.title,o.details->>'title',b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($8) || '%'))
            AND ($5::uuid IS NULL OR o.offering_id > $5::uuid)
          ORDER BY o.offering_id
          LIMIT $6
@@ -782,6 +797,7 @@ export function createApp(options: AppOptions = {}) {
         batchSize,
         state,
         searchText,
+        searchMode,
       ];
       const scanBatches = async (
         visit: (ids: string[]) => Promise<void>,
@@ -972,7 +988,10 @@ export function createApp(options: AppOptions = {}) {
          AND ($5='' OR lower(btrim(o.details->>'state'))=lower($5))
          AND ($1='' OR ($5='' AND lower(o.city) LIKE $1) OR ($5<>'' AND lower(btrim(o.city))=$1))
          AND ($2='' OR s.sector_code=$2)
-         AND ($6='' OR lower(concat_ws(' ',o.title,b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($6) || '%')
+         AND ($6='' OR
+           ($7='name' AND lower(concat_ws(' ',o.title,b.business_name)) LIKE '%' || lower($6) || '%') OR
+           ($7='location' AND lower(concat_ws(' ',o.city,o.details->>'state',o.details->>'address')) LIKE '%' || lower($6) || '%') OR
+           ($7='all' AND lower(concat_ws(' ',o.title,b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($6) || '%'))
        ORDER BY o.created_at
        LIMIT $3 OFFSET $4`,
       [
@@ -982,6 +1001,7 @@ export function createApp(options: AppOptions = {}) {
         (page - 1) * size,
         state,
         searchText,
+        searchMode,
       ],
     );
     const offerings = (
