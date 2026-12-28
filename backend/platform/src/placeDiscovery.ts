@@ -142,6 +142,22 @@ export async function discoverPlaces(input: PlaceDiscoveryInput): Promise<{
   let latitude = input.latitude;
   let longitude = input.longitude;
   let placeId: string | null = null;
+  if (query && !location && latitude === undefined && longitude === undefined) {
+    // A business name is not a geocodable origin. Search the Nigeria-wide
+    // bounding rectangle by name, then strictly retain Nigerian results.
+    const placesUrl = new URL('https://api.geoapify.com/v2/places');
+    placesUrl.searchParams.set('categories', categoryMap[input.kind].join(','));
+    placesUrl.searchParams.set('filter', 'rect:2.6,4.2,14.7,13.9');
+    placesUrl.searchParams.set('limit', String(Math.max(1, Math.min(30, input.limit ?? 20))));
+    placesUrl.searchParams.set('name', query);
+    const result = await geoapify<GeoapifyCollection>(placesUrl, apiKey);
+    const places = (result.features ?? [])
+      .map((feature) => normalizeFeature(feature, input.kind))
+      .filter((place): place is DiscoveredPlace => place !== null)
+      .filter((place) => place.countryCode?.toLocaleLowerCase('en') === 'ng');
+    cache.set(cacheKey, { expiresAt: Date.now() + cacheTtlMs, value: places });
+    return { provider: 'geoapify', configured: true, places };
+  }
   if (latitude === undefined || longitude === undefined) {
     const geocodeUrl = new URL('https://api.geoapify.com/v1/geocode/search');
     geocodeUrl.searchParams.set('text', [query, location, 'Nigeria'].filter(Boolean).join(', '));

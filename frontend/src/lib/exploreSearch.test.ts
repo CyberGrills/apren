@@ -8,9 +8,14 @@ describe('Explore external discovery query', () => {
     assert.equal(buildExploreDiscoveryPath(params, 'DINING'), '/discovery/search?kind=DINING&location=Uyo');
   });
 
-  it('does not geocode a business name as if it were a place', () => {
+  it('sends business-name searches directly to external discovery without a location', () => {
     const params = new URLSearchParams({ kind: 'STAY', searchMode: 'name', q: 'Four Points by Sheraton' });
-    assert.equal(buildExploreDiscoveryPath(params, 'STAY'), null);
+    assert.equal(buildExploreDiscoveryPath(params, 'STAY'), '/discovery/search?kind=STAY&q=Four+Points+by+Sheraton');
+  });
+
+  it('does not request name discovery when the name is empty', () => {
+    const params = new URLSearchParams({ kind: 'DINING', searchMode: 'name', q: '   ' });
+    assert.equal(buildExploreDiscoveryPath(params, 'DINING'), null);
   });
 
   it('supports nearby discovery using coordinates without a text query', () => {
