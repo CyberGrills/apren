@@ -14,6 +14,7 @@ import {
 import { useApi } from '../../hooks/useApi.ts';
 import { api } from '../../lib/api.ts';
 import { stayDatesError } from '../../lib/datePicker.ts';
+import { buildExploreDiscoveryPath } from '../../lib/exploreSearch.ts';
 import { localDateNow, PublicFooter, PublicHeader } from './PublicShell.tsx';
 import { addCalendarDays } from '../../lib/datePicker.ts';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
@@ -36,6 +37,7 @@ export function ExplorePage() {
   const [locationText, setLocationText] = useState(params.get('searchMode') === 'location' ? params.get('location') ?? params.get('q') ?? '' : '');
   const [selectedState, setSelectedState] = useState(params.get('state') ?? '');
   useEffect(() => {
+    setQuickSearch(params.get('q') ?? '');
     setStartDate(params.get('startDate') ?? '');
     setEndDate(params.get('endDate') ?? '');
     const nextMode = params.get('searchMode') === 'name' ? 'name' : 'location';
@@ -68,17 +70,8 @@ export function ExplorePage() {
   query.set('kind', kind);
   const nearbySearch = Boolean(params.get('latitude') && params.get('longitude'));
   const { data, loading, error, reload } = useApi<Offering[]>(nearbySearch ? null : `/offerings?${query}`);
-  const discoveryParams = new URLSearchParams({ kind });
-  if (params.get('q')) discoveryParams.set('q', params.get('q')!);
-  const discoveryLocation = params.get('location')?.trim() || [params.get('city'), params.get('state')].filter(Boolean).join(', ');
-  const hasDiscoverySearch = Boolean(params.get('q')?.trim() || discoveryLocation || (params.get('latitude') && params.get('longitude')));
-  if (discoveryLocation) discoveryParams.set('location', discoveryLocation);
-  if (params.get('latitude') && params.get('longitude')) {
-    discoveryParams.set('latitude', params.get('latitude')!);
-    discoveryParams.set('longitude', params.get('longitude')!);
-    discoveryParams.set('radiusMeters', params.get('radiusMeters') ?? '10000');
-  }
-  const discoveryPath = hasDiscoverySearch ? `/discovery/search?${discoveryParams.toString()}` : null;
+  const discoveryPath = buildExploreDiscoveryPath(params, kind);
+  const hasDiscoverySearch = Boolean(discoveryPath);
   const [externalDiscovery, setExternalDiscovery] = useState<DiscoverySearchResponse | null>(null);
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
@@ -113,7 +106,7 @@ export function ExplorePage() {
     listings: DirectoryListing[];
     businesses?: BusinessDirectoryProfile[];
   }
-  const directoryPath = nearbySearch ? null : `/directory?kind=${kind}&page=1&pageSize=100${params.get('q') ? `&q=${encodeURIComponent(params.get('q')!)}` : ''}`;
+  const directoryPath = nearbySearch ? null : `/directory?kind=${kind}&page=1&pageSize=100&searchMode=${params.get('searchMode') === 'name' ? 'name' : 'location'}${params.get('q') ? `&q=${encodeURIComponent(params.get('q')!)}` : ''}`;
   const {
     data: directoryData,
     loading: directoryLoading,
@@ -142,9 +135,13 @@ export function ExplorePage() {
         ? sevenPartnerDirectoryListings
         : (directoryData?.listings ?? []);
     const searchText = params.get('q')?.trim().toLocaleLowerCase('en-NG') ?? '';
+    const mode = params.get('searchMode') === 'name' ? 'name' : 'location';
     return candidates.filter((listing) => {
       if (listing.kind !== kind) return false;
-      if (searchText && ![listing.name, listing.city, listing.state, listing.address, listing.description].filter(Boolean).join(' ').toLocaleLowerCase('en-NG').includes(searchText)) return false;
+      const searchable = mode === 'name'
+        ? [listing.name, listing.description]
+        : [listing.city, listing.state, listing.address];
+      if (searchText && !searchable.filter(Boolean).join(' ').toLocaleLowerCase('en-NG').includes(searchText)) return false;
       if (state && listing.state.toLocaleLowerCase('en-NG') !== state) return false;
       if (city && !listing.city.toLocaleLowerCase('en-NG').includes(city)) return false;
       return true;
@@ -155,7 +152,11 @@ export function ExplorePage() {
     const term = quickSearch.trim();
     const next = new URLSearchParams();
     next.set('kind', kind);
-    if (term) next.set('q', term);
+    if (term) {
+      next.set('q', term);
+      if (searchMode === 'location') next.set('location', term);
+    }
+    next.set('searchMode', searchMode);
     next.set('page', '1');
     setParams(next);
   }
