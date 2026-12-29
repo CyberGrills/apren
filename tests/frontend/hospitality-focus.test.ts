@@ -393,6 +393,20 @@ test('hotel candidate scan binds its batch limit as PostgreSQL bigint', () => {
   assert.ok(platformApi.includes('LIMIT $6::bigint'));
 });
 
+test('customer bookings support mobile search and lifecycle filters without hiding reservation actions', () => {
+  const bookings = source('../../frontend/src/pages/customer/BookingList.tsx');
+  assert.match(bookings, /type BookingFilter = 'ALL' \| 'UPCOMING' \| 'PAST' \| 'CANCELLED'/);
+  assert.match(bookings, /aria-pressed={filter === value}/);
+  assert.match(bookings, /reservation\.reference/);
+  assert.match(bookings, /reservation\.endDate \?\? reservation\.startDate/);
+  assert.match(bookings, /visibleReservations\.map/);
+  assert.match(bookings, /Continue to payment/);
+  assert.match(bookings, /Cancel booking/);
+  const styles = source('../../frontend/src/styles/customer.css');
+  assert.match(styles, /\.customer-booking-tools/);
+  assert.match(styles, /@media \(max-width: 600px\)[\s\S]*?\.customer-booking-tools/);
+});
+
 test('payment submission uses a synchronous ref lock to prevent rapid duplicate checkout requests', () => {
   const dialog = source('../../frontend/src/components/PaymentMethodDialog.tsx');
   assert.match(dialog, /const submitting = useRef\(false\)/);
