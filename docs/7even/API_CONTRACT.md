@@ -98,4 +98,12 @@ The initial provider adapter is Geoapify, selected server-side with `GEOAPIFY_AP
 
 `GET /offerings` additionally accepts optional `q` text to match published offering title, business name, city, or address. Existing approval, verification, inventory, availability, quote, and reservation rules are unchanged.
 
-The discovery endpoint currently supports `STAY`, `DINING`, and `EXPERIENCE`, matching the current public Explore search categories. The curated Art & Culture creator/artwork experience is intentionally not replaced by generic points-of-interest search.
+The discovery endpoint supports three independent Geoapify search paths for `STAY`, `DINING`, and `EXPERIENCE`:
+
+- **Location search:** when a location is supplied, geocode the location (not the business-name query) in Nigeria, then run the existing nearby category search using the resolved place/circle and radius. A supplied name may additionally narrow the nearby Places results.
+- **Business-name search:** when a name is supplied without a location or coordinates, call the Geoapify Places endpoint directly. Do not send the business name to Geocoding. Include the selected category, the Nigeria country-code filter, the name, and the bounded result limit.
+- **Category search:** when only an Explore category is selected, call Places directly with that category and the Nigeria country-code filter; do not geocode or add a name filter.
+
+Name-only and category-only requests use Geoapify's structured Places POST request. The location path preserves the existing geocoding-plus-nearby search flow. All three paths use the same normalized external result DTO and short in-process cache. They do not read from or write to the 7EVEN database, do not require an admin workflow, and do not create registered business listings or bookable inventory. The server-side `GEOAPIFY_API_KEY` is never returned to the client. When the key is absent, the endpoint returns `configured=false` and an empty external result set; existing 7EVEN directory and offering responses continue to work.
+
+The curated Art & Culture creator/artwork experience is intentionally not replaced by generic points-of-interest search.
