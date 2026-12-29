@@ -79,9 +79,10 @@ export function ExplorePage() {
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [discoveryRevision, setDiscoveryRevision] = useState(0);
-  const discoveryRequestKey = `${discoveryPath ?? ''}:${discoveryRevision}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: discoveryRevision intentionally retriggers this request when the user retries discovery.
   useEffect(() => {
+    // The revision intentionally triggers retries without changing the request URL.
+    void discoveryRevision;
     if (!discoveryPath) {
       setExternalDiscovery(null);
       setDiscoveryLoading(false);
@@ -104,7 +105,7 @@ export function ExplorePage() {
         if (!controller.signal.aborted) setDiscoveryLoading(false);
       });
     return () => controller.abort();
-  }, [discoveryPath, discoveryRequestKey]);
+  }, [discoveryPath, discoveryRevision]);
   const reloadDiscovery = () => setDiscoveryRevision((value) => value + 1);
 
   interface ExploreDirectoryResponse {
