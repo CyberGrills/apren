@@ -47,7 +47,7 @@ export function BusinessNameCombobox({
             ? null
             : 'Business suggestions are temporarily unavailable. You can still search by name.');
         })
-        .catch((cause: unknown) => {
+        .catch(() => {
           if (controller.signal.aborted) return;
           setSuggestions([]);
           setSuggestionsQuery(query);
