@@ -98,4 +98,10 @@ The initial provider adapter is Geoapify, selected server-side with `GEOAPIFY_AP
 
 `GET /offerings` additionally accepts optional `q` text to match published offering title, business name, city, or address. Existing approval, verification, inventory, availability, quote, and reservation rules are unchanged.
 
-The discovery endpoint currently supports `STAY`, `DINING`, and `EXPERIENCE`, matching the current public Explore search categories. The curated Art & Culture creator/artwork experience is intentionally not replaced by generic points-of-interest search.
+The discovery endpoint supports three independent Geoapify search paths for `STAY`, `DINING`, and `EXPERIENCE`:
+
+- **Location search:** geocode only the supplied location in Nigeria, then run the nearby category search. A supplied name may additionally narrow nearby results.
+- **Business-name search:** without a location or coordinates, call Geoapify Places directly with the selected category, Nigeria country-code filter, name, and bounded result limit. Never geocode the business name.
+- **Category search:** with only an Explore category, call Places directly with that category and Nigeria country-code filter; do not geocode or add a name filter.
+
+Name-only and category-only requests use Geoapify's structured Places POST body. All paths share the normalized external result DTO and short cache. External results remain outside the 7EVEN database, registered business inventory, and bookable supply. The provider key remains server-side. The curated Art & Culture creator/artwork experience is not replaced by generic points-of-interest search.
