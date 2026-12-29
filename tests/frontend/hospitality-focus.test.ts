@@ -390,7 +390,7 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
 });
 
 test('hotel candidate scan binds its batch limit as PostgreSQL bigint', () => {
-  assert.match(platformApi, /ORDER BY o\\.offering_id\\s+LIMIT \\$6::bigint/);
+  assert.match(platformApi, /ORDER BY o\.offering_id\s+LIMIT \$6::bigint/);
 });
 
 test('payment submission uses a synchronous ref lock to prevent rapid duplicate checkout requests', () => {
