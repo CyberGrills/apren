@@ -11,6 +11,7 @@ const explore = source('../../frontend/src/pages/public/ExplorePage.tsx');
 const publicStyles = source('../../frontend/src/styles/public.css');
 const account = source('../../frontend/src/pages/customer/AccountPage.tsx');
 const app = source('../../frontend/src/App.tsx');
+const platformApi = source('../../backend/platform/src/app.ts');
 
 test('sample offerings disable the booking and payment flow', () => {
   const bookingPanel = source('../../frontend/src/pages/public/BookingPanel.tsx');
@@ -386,6 +387,10 @@ test('Explore surfaces approved directory profiles and source-backed dining and 
   assert.match(businessCard, /Property evidence requires review/);
   assert.match(businessCard, /Request through 7EVEN using the button above/);
   assert.match(listingCard, /Request through 7EVEN/);
+});
+
+test('hotel candidate scan binds its batch limit as PostgreSQL bigint', () => {
+  assert.ok(platformApi.includes('LIMIT $6::bigint'));
 });
 
 test('payment submission uses a synchronous ref lock to prevent rapid duplicate checkout requests', () => {

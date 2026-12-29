@@ -752,7 +752,7 @@ export function createApp(options: AppOptions = {}) {
              ($9='all' AND lower(concat_ws(' ',o.title,o.details->>'title',b.business_name,o.city,o.details->>'address')) LIKE '%' || lower($8) || '%'))
            AND ($5::uuid IS NULL OR o.offering_id > $5::uuid)
          ORDER BY o.offering_id
-         LIMIT $6
+         LIMIT $6::bigint
        ),
        inventory_by_offering AS (
          SELECT w.offering_id,
