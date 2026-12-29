@@ -401,7 +401,7 @@ test('business name search exposes debounced external suggestions with keyboard 
   assert.ok(combobox.includes('/discovery/search'));
   assert.ok(combobox.includes('new AbortController()'));
   assert.ok(combobox.includes('aria-autocomplete="list"'));
-  assert.ok(combobox.includes('aria-expanded={open}'));
+  assert.ok(combobox.includes('aria-expanded={open && query.length >= 2}'));
   assert.ok(combobox.includes('aria-busy={loading}'));
   assert.ok(combobox.includes("event.key === 'ArrowDown'"));
   assert.ok(combobox.includes("event.key === 'ArrowUp'"));
