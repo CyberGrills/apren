@@ -4243,3 +4243,69 @@
     flex-wrap: wrap;
   }
 }
+
+
+.explore-business-autocomplete {
+  position: relative;
+  min-width: 0;
+}
+.explore-business-autocomplete > input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+.explore-business-suggestions {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  max-height: min(19rem, 55vh);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 14%);
+}
+.explore-business-suggestions ul {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+}
+.explore-business-suggestion {
+  display: grid;
+  width: 100%;
+  gap: 0.18rem;
+  padding: 0.75rem 0.85rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.explore-business-suggestion:hover,
+.explore-business-suggestion[aria-selected="true"] {
+  background: var(--public-panel);
+  outline: 2px solid transparent;
+}
+.explore-business-suggestion > span {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.explore-business-suggestion > small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.explore-business-suggestion > .explore-business-suggestion-source {
+  color: var(--accent);
+  font-size: 0.66rem;
+}
+.explore-business-suggestions-status {
+  margin: 0;
+  padding: 0.85rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
