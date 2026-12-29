@@ -124,7 +124,10 @@ export function BusinessNameCombobox({
         onFocus={() => {
           if (query.length >= 2) setOpen(true);
         }}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          setOpen(false);
+          setActiveIndex(-1);
+        }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         maxLength={160}
