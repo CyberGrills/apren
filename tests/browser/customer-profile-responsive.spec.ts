@@ -44,7 +44,7 @@ for (const width of widths) {
     expect(account.left).toBeGreaterThanOrEqual(profile.left - 1);
     expect(account.right).toBeLessThanOrEqual(profile.right + 1);
     for (const bounds of dimensions.fieldControlBounds) {
-      if (!bounds) continue;
+      if (!bounds) throw new Error(`Field control measurements were incomplete at ${width}px`);
       expect(bounds.controlLeft).toBeGreaterThanOrEqual(bounds.fieldLeft - 1);
       expect(bounds.controlRight).toBeLessThanOrEqual(bounds.fieldRight + 1);
     }
