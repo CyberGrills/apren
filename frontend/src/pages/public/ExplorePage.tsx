@@ -20,6 +20,7 @@ import { addCalendarDays } from '../../lib/datePicker.ts';
 import { useSevenLanguage } from '../../lib/sevenLanguage.ts';
 import { BusinessDirectoryCard, type BusinessDirectoryProfile } from './BusinessDirectoryCard.tsx';
 import { DirectoryListingCard } from './DirectoryListingCard.tsx';
+import { BusinessNameCombobox } from './BusinessNameCombobox.tsx';
 import { sevenPartnerDirectoryListings, type DirectoryListing } from '../../lib/nigeriaDirectory.ts';
 import { IbomFestivalEvents } from './IbomFestivalEvents.tsx';
 
@@ -347,7 +348,15 @@ export function ExplorePage() {
           ) : (
             <div className="explore-place-name-field">
               <label htmlFor="explore-place-name">Place or business name</label>
-              <input id="explore-place-name" name="q" value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="Type a hotel, restaurant, attraction or venue name" maxLength={160} autoComplete="off" />
+              <BusinessNameCombobox
+                key={kind}
+                id="explore-place-name"
+                kind={kind}
+                value={placeName}
+                onChange={setPlaceName}
+                placeholder="Type a hotel, restaurant, attraction or venue name"
+                language={language}
+              />
             </div>
           )}
           <div>
