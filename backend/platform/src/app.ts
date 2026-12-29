@@ -595,7 +595,7 @@ export function createApp(options: AppOptions = {}) {
                 'DIRECTORY_ONLY'::text AS status, false AS bookable, source_checked_at AS "sourceCheckedAt"
          FROM seven.discovery_listings WHERE ${where}
          ORDER BY state_name COLLATE "C", city COLLATE "C", display_name COLLATE "C"
-         LIMIT $4 OFFSET $5`,
+         LIMIT $5 OFFSET $6`,
         [kind, state, searchText, searchMode, pageSize, (page - 1) * pageSize],
       ),
       one<{ total: number }>(
@@ -632,7 +632,7 @@ export function createApp(options: AppOptions = {}) {
          FROM approved_businesses
          WHERE ${businessWhere}
          ORDER BY details->>'state' COLLATE "C", city COLLATE "C", business_name COLLATE "C"
-         LIMIT $4 OFFSET $5`,
+         LIMIT $5 OFFSET $6`,
         [kind, state, searchText, searchMode, pageSize, (page - 1) * pageSize],
       ),
     ]);
