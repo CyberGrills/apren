@@ -141,12 +141,12 @@ export function BusinessNameCombobox({
       />
       <div className="explore-business-suggestions" hidden={!open || query.length < 2}>
         {statusMessage && <p className="explore-business-suggestions-status" role="status" aria-live="polite">{statusMessage}</p>}
-        <ul id={listId} role="listbox" aria-label="Business name suggestions">
+        <div id={listId} role="listbox" aria-label="Business name suggestions" className="explore-business-suggestion-list">
           {currentResults && !loading && !error && suggestions.map((place, index) => {
             const location = [place.city, place.state].filter(Boolean).join(', ');
             return (
-              <li key={place.id} role="presentation">
-                <button
+              <button
+                  key={place.id}
                   id={`${listId}-option-${index}`}
                   type="button"
                   role="option"
@@ -158,11 +158,10 @@ export function BusinessNameCombobox({
                   <span>{place.name}</span>
                   <small>{place.address || location || place.categoryLabel || 'External place result'}</small>
                   <small className="explore-business-suggestion-source">External discovery · not a 7EVEN listing</small>
-                </button>
-              </li>
+              </button>
             );
           })}
-        </ul>
+        </div>
       </div>
     </div>
   );
