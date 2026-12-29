@@ -51,9 +51,7 @@ export function BusinessNameCombobox({
           if (controller.signal.aborted) return;
           setSuggestions([]);
           setSuggestionsQuery(query);
-          setError(cause instanceof Error
-            ? 'Could not load business suggestions. You can still search by name.'
-            : 'Business suggestions are temporarily unavailable. You can still search by name.');
+          setError('Could not load business suggestions. You can still search by name.');
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
@@ -99,7 +97,7 @@ export function BusinessNameCombobox({
 
   const query = value.trim();
   const currentResults = suggestionsQuery === query;
-  const statusMessage = loading
+  const statusMessage = loading || (query.length >= 2 && !currentResults)
     ? (language === 'pcm' ? 'We dey search business names…' : 'Searching business names…')
     : currentResults && error
       ? error
@@ -133,40 +131,36 @@ export function BusinessNameCombobox({
         autoComplete="off"
         role="combobox"
         aria-autocomplete="list"
-        aria-expanded={open}
+        aria-expanded={open && query.length >= 2}
         aria-controls={listId}
         aria-activedescendant={activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined}
         aria-busy={loading}
       />
-      {open && query.length >= 2 && (
-        <div className="explore-business-suggestions">
-          {statusMessage && <p className="explore-business-suggestions-status" role="status" aria-live="polite">{statusMessage}</p>}
-          {currentResults && !loading && !error && suggestions.length > 0 && (
-            <ul id={listId} role="listbox" aria-label="Business name suggestions">
-              {suggestions.map((place, index) => {
-                const location = [place.city, place.state].filter(Boolean).join(', ');
-                return (
-                  <li key={place.id} role="presentation">
-                    <button
-                      id={`${listId}-option-${index}`}
-                      type="button"
-                      role="option"
-                      aria-selected={activeIndex === index}
-                      className="explore-business-suggestion"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => selectSuggestion(place)}
-                    >
-                      <span>{place.name}</span>
-                      <small>{place.address || location || place.categoryLabel || 'External place result'}</small>
-                      <small className="explore-business-suggestion-source">External discovery · not a 7EVEN listing</small>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
+      <div className="explore-business-suggestions" hidden={!open || query.length < 2}>
+        {statusMessage && <p className="explore-business-suggestions-status" role="status" aria-live="polite">{statusMessage}</p>}
+        <ul id={listId} role="listbox" aria-label="Business name suggestions">
+          {currentResults && !loading && !error && suggestions.map((place, index) => {
+            const location = [place.city, place.state].filter(Boolean).join(', ');
+            return (
+              <li key={place.id} role="presentation">
+                <button
+                  id={`${listId}-option-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={activeIndex === index}
+                  className="explore-business-suggestion"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => selectSuggestion(place)}
+                >
+                  <span>{place.name}</span>
+                  <small>{place.address || location || place.categoryLabel || 'External place result'}</small>
+                  <small className="explore-business-suggestion-source">External discovery · not a 7EVEN listing</small>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
