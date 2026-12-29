@@ -698,7 +698,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.1rem;
-  list-style: none;
   padding: 0;
   margin: 0;
 }
@@ -4267,7 +4266,7 @@
   background: var(--surface);
   box-shadow: 0 12px 32px rgb(0 0 0 / 14%);
 }
-.explore-business-suggestions ul {
+.explore-business-suggestions .explore-business-suggestion-list {
   display: grid;
   gap: 0;
   margin: 0;
