@@ -36,6 +36,7 @@ test('business name autocomplete supports keyboard selection and no-results feed
   });
 
   await page.goto('/explore');
+  await page.getByRole('button', { name: 'Filters' }).click();
   const nameMode = page.locator('.explore-search-mode button').nth(1);
   await expect(page.locator('.explore-search-mode')).toBeVisible();
   await expect(nameMode).toHaveText('Search by name');
