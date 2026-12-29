@@ -42,7 +42,7 @@ import { discoverPlaces } from './placeDiscovery.ts';
 import { inventoryFreshnessSql } from './inventoryFreshness.ts';
 import { listingReadiness } from './listingReadiness.ts';
 import { mountAdminRecords } from './adminRecords.ts';
-import { businessMediaGallery, mountBusinessMedia } from './businessMedia.ts';
+import { businessMediaGalleries, mountBusinessMedia } from './businessMedia.ts';
 import { mountStayInventory } from './stayInventory.ts';
 import { mountStayBooking } from './stayBooking.ts';
 import { mountBookingRequests } from './bookingRequests.ts';
@@ -636,10 +636,14 @@ export function createApp(options: AppOptions = {}) {
         [kind, state, searchText, searchMode, pageSize, (page - 1) * pageSize],
       ),
     ]);
-    const businessesWithPhotos = await Promise.all(businesses.map(async (business) => {
-      const photos = await businessMediaGallery(pool, business.id);
+    const photosByBusiness = await businessMediaGalleries(
+      pool,
+      businesses.map((business) => business.id),
+    );
+    const businessesWithPhotos = businesses.map((business) => {
+      const photos = photosByBusiness.get(business.id) ?? [];
       return { ...business, imageUrl: photos[0]?.imageUrl ?? null, photos };
-    }));
+    });
     return {
       states,
       listings,
