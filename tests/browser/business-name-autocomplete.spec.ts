@@ -36,7 +36,10 @@ test('business name autocomplete supports keyboard selection and no-results feed
   });
 
   await page.goto('/explore');
-  await page.getByRole('button', { name: 'Search by name' }).click();
+  const nameMode = page.locator('.explore-search-mode button').nth(1);
+  await expect(page.locator('.explore-search-mode')).toBeVisible();
+  await expect(nameMode).toHaveText('Search by name');
+  await nameMode.click();
   const input = page.getByRole('combobox', { name: 'Place or business name' });
   await input.fill('Kiniz');
 
