@@ -220,6 +220,8 @@ test('owner room, rate and room-night APIs are tenant scoped and preserve manual
     assert.ok(secondCategoryRows.every(night=>night.amount_minor==='20000000' && night.capacity===1 && night.allocated_count===0 && night.inventory_source==='MANUAL'));
 
     const customerA=new Client();await customerA.register();
+    // Invalid quote payloads must reach Express's validation handler, not become unhandled rejections.
+    await customerA.request('/stay-quotes','POST',{},422);
     const customerB=new Client();await customerB.register();
     // A malformed quote must reach Express's validation handler, not become an unhandled rejection.
     await customerA.request('/stay-quotes','POST',{},422);
