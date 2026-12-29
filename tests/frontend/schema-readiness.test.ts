@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import type { Pool } from 'pg';
-import { CUSTOMER_PROFILE_MEDIA_MIGRATION, customerProfileMediaSchemaIsReady, isCustomerProfileMediaRoute, REQUIRED_SCHEMA_MIGRATION, schemaIsReady } from '../../backend/platform/src/schemaReadiness.ts';
+import { CUSTOMER_PROFILE_MEDIA_MIGRATION, customerProfileMediaSchemaIsReady, isCustomerProfileMediaRoute, schemaIsReady } from '../../backend/platform/src/schemaReadiness.ts';
 
 interface ReadinessRow {
-  migration_applied: boolean;
   booking_recovery_events_present: boolean;
   quote_recovery_session_column_present: boolean;
   recovery_policy_contract_present: boolean;
@@ -16,8 +15,7 @@ interface ReadinessRow {
 
 function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
   return {
-    query: async (sql: string, values?: unknown[]) => {
-      assert.match(sql, /migration_name\s*=\s*\$1/);
+    query: async (sql: string) => {
       assert.match(sql, /to_regclass\('seven\.booking_recovery_events'\)/);
       assert.match(sql, /to_regclass\('seven\.booking_requests'\)/);
       assert.match(sql, /to_regclass\('seven\.demo_catalog_items'\)/);
@@ -34,7 +32,7 @@ function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
       assert.match(sql, /lower\(btrim\(coalesce\(with_check, ''\)\)\)\s*=\s*'true'/);
       assert.match(sql, /lower\(btrim\(coalesce\(qual, ''\)\)\)\s*=\s*'false'/);
       assert.match(sql, /with_check IS NULL/);
-      assert.deepEqual(values, [REQUIRED_SCHEMA_MIGRATION]);
+      assert.doesNotMatch(sql, /SELECT 1 FROM seven\.migrations/);
       return { rows: row ? [row] : [] };
     },
   } as unknown as Pick<Pool, 'query'>;
@@ -42,7 +40,6 @@ function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
 
 test('schema readiness requires recovery and booking-request contracts and scopes demo schema by environment', async () => {
   const complete = {
-    migration_applied: true,
     demo_marketplace_schema_present: true,
     booking_recovery_events_present: true,
     quote_recovery_session_column_present: true,
@@ -50,12 +47,10 @@ test('schema readiness requires recovery and booking-request contracts and scope
     booking_requests_table_present: true,
     booking_requests_policy_contract_present: true,
   };
-  assert.equal(REQUIRED_SCHEMA_MIGRATION, '053_booking_requests_policy_names.sql');
   assert.equal(await schemaIsReady(fakePool(complete), 'production'), true);
   assert.equal(await schemaIsReady(fakePool(complete), 'preview'), true);
   assert.equal(await schemaIsReady(fakePool({ ...complete, demo_marketplace_schema_present: false }), 'production'), true);
   assert.equal(await schemaIsReady(fakePool({ ...complete, demo_marketplace_schema_present: false }), 'preview'), false);
-  assert.equal(await schemaIsReady(fakePool({ ...complete, migration_applied: false }), 'production'), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, booking_recovery_events_present: false })), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, booking_requests_table_present: false }), 'production'), false);
   assert.equal(await schemaIsReady(fakePool({ ...complete, booking_requests_policy_contract_present: false }), 'production'), false);
@@ -64,11 +59,11 @@ test('schema readiness requires recovery and booking-request contracts and scope
   assert.equal(await schemaIsReady(fakePool(), 'production'), false);
 });
 
-test('readiness marker references an existing numbered migration', async () => {
-  const files = (await readdir(new URL('../../database/migrations/', import.meta.url)))
-    .filter((file) => /^\d+.*\.sql$/.test(file));
-  assert.ok(files.length > 0);
-  assert.ok(files.includes(REQUIRED_SCHEMA_MIGRATION));
+test('booking-request readiness contract matches the numbered policy migration', async () => {
+  const migration = await readFile(new URL('../../database/migrations/053_booking_requests_policy_names.sql', import.meta.url), 'utf8');
+  assert.match(migration, /RENAME TO seven_app_server_access/);
+  assert.match(migration, /RENAME TO seven_readonly_select_access/);
+  const files = await readdir(new URL('../../database/migrations/', import.meta.url));
   assert.ok(files.includes(CUSTOMER_PROFILE_MEDIA_MIGRATION));
 });
 

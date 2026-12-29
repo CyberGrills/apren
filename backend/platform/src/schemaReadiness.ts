@@ -1,10 +1,6 @@
 import type { Pool, QueryResultRow } from 'pg';
 
-/** Latest migration required by the production booking-request API contract. */
-export const REQUIRED_SCHEMA_MIGRATION = '053_booking_requests_policy_names.sql';
-
 interface SchemaReadinessRow extends QueryResultRow {
-  migration_applied: boolean;
   booking_recovery_events_present: boolean;
   quote_recovery_session_column_present: boolean;
   recovery_policy_contract_present: boolean;
@@ -14,15 +10,13 @@ interface SchemaReadinessRow extends QueryResultRow {
 }
 
 /**
- * Readiness verifies the durable recovery and booking-request contracts plus their scoped RLS policies.
- * The isolated demo marketplace is required only outside production, where its routes are mounted.
+ * Readiness verifies the durable recovery and booking-request schema and scoped RLS policies directly.
+ * It does not depend on the internal seven.migrations ledger; required schema effects are checked below.
+ * Demo tables are required only outside production, where their routes are mounted.
  */
 export async function schemaIsReady(db: Pick<Pool, 'query'>, environment = 'development'): Promise<boolean> {
   const result = await db.query<SchemaReadinessRow>(
     `SELECT
-       EXISTS (
-         SELECT 1 FROM seven.migrations WHERE migration_name = $1
-       ) AS migration_applied,
        to_regclass('seven.booking_recovery_events') IS NOT NULL AS booking_recovery_events_present,
        to_regclass('seven.booking_requests') IS NOT NULL AS booking_requests_table_present,
        to_regclass('seven.demo_catalog_items') IS NOT NULL
@@ -77,11 +71,9 @@ export async function schemaIsReady(db: Pick<Pool, 'query'>, environment = 'deve
              AND with_check IS NULL
          )
        ) AS booking_requests_policy_contract_present`,
-    [REQUIRED_SCHEMA_MIGRATION],
   );
   const row = result.rows[0];
   return (
-    row?.migration_applied === true &&
     row?.booking_recovery_events_present === true &&
     row?.booking_requests_table_present === true &&
     row?.quote_recovery_session_column_present === true &&
