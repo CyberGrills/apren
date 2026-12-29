@@ -15,7 +15,7 @@ interface ReadinessRow {
 
 function fakePool(row?: ReadinessRow): Pick<Pool, 'query'> {
   return {
-    query: async (sql: string, values?: unknown[]) => {
+    query: async (sql: string) => {
       assert.match(sql, /to_regclass\('seven\.booking_recovery_events'\)/);
       assert.match(sql, /to_regclass\('seven\.booking_requests'\)/);
       assert.match(sql, /to_regclass\('seven\.demo_catalog_items'\)/);
