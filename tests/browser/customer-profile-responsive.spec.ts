@@ -35,31 +35,27 @@ for (const width of widths) {
 
     expect(dimensions.document, `document overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.body, `body overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
-    expect(dimensions.profile).not.toBeNull();
-    expect(dimensions.editor).not.toBeNull();
-    expect(dimensions.account).not.toBeNull();
-    expect(dimensions.editor!.left).toBeGreaterThanOrEqual(dimensions.profile!.left - 1);
-    expect(dimensions.editor!.right).toBeLessThanOrEqual(dimensions.profile!.right + 1);
-    expect(dimensions.account!.left).toBeGreaterThanOrEqual(dimensions.profile!.left - 1);
-    expect(dimensions.account!.right).toBeLessThanOrEqual(dimensions.profile!.right + 1);
-    expect(dimensions.cityInput).not.toBeNull();
-    expect(dimensions.dateInput).not.toBeNull();
-    expect(dimensions.dateField).not.toBeNull();
-    expect(dimensions.dateInput!.left).toBeGreaterThanOrEqual(dimensions.dateField!.left - 1);
-    expect(dimensions.dateInput!.right).toBeLessThanOrEqual(dimensions.dateField!.right + 1);
-    for (const bounds of dimensions.fieldControlBounds) {
-      expect(bounds!.controlLeft).toBeGreaterThanOrEqual(bounds!.fieldLeft - 1);
-      expect(bounds!.controlRight).toBeLessThanOrEqual(bounds!.fieldRight + 1);
+    const { profile, editor, account, cityInput, dateInput, dateField } = dimensions;
+    if (!profile || !editor || !account || !cityInput || !dateInput || !dateField) {
+      throw new Error(`Customer profile layout measurements were incomplete at ${width}px`);
     }
-    expect(dimensions.dateInput!.width).toBeCloseTo(dimensions.cityInput!.width, 0);
+    expect(editor.left).toBeGreaterThanOrEqual(profile.left - 1);
+    expect(editor.right).toBeLessThanOrEqual(profile.right + 1);
+    expect(account.left).toBeGreaterThanOrEqual(profile.left - 1);
+    expect(account.right).toBeLessThanOrEqual(profile.right + 1);
+    for (const bounds of dimensions.fieldControlBounds) {
+      expect(bounds.controlLeft).toBeGreaterThanOrEqual(bounds.fieldLeft - 1);
+      expect(bounds.controlRight).toBeLessThanOrEqual(bounds.fieldRight + 1);
+    }
+    expect(dateInput.width).toBeCloseTo(cityInput.width, 0);
     // Native date controls vary slightly by browser; assert a usable touch target,
     // while the field-boundary checks above catch actual clipping or overlap.
-    expect(dimensions.dateInput!.height).toBeGreaterThanOrEqual(44);
-    expect(dimensions.dateInput!.height).toBeLessThanOrEqual(52);
+    expect(dateInput.height).toBeGreaterThanOrEqual(44);
+    expect(dateInput.height).toBeLessThanOrEqual(52);
     if (width <= 860) {
-      expect(dimensions.account!.top).toBeGreaterThanOrEqual(dimensions.editor!.bottom - 1);
+      expect(account.top).toBeGreaterThanOrEqual(editor.bottom - 1);
     } else {
-      expect(dimensions.account!.left).toBeGreaterThanOrEqual(dimensions.editor!.right - 1);
+      expect(account.left).toBeGreaterThanOrEqual(editor.right - 1);
     }
   });
 }
@@ -121,8 +117,8 @@ test('sign-in transitions to the customer profile without a blocking full-screen
   await expect(page.getByLabel('Your name')).toBeVisible();
 
   const layers = await page.evaluate(() => ({
-    watermark: getComputedStyle(document.querySelector('.apren-watermark')!).zIndex,
-    content: getComputedStyle(document.querySelector('.app-content')!).zIndex,
+    watermark: document.querySelector('.apren-watermark') ? getComputedStyle(document.querySelector('.apren-watermark') as HTMLElement).zIndex : '0',
+    content: document.querySelector('.app-content') ? getComputedStyle(document.querySelector('.app-content') as HTMLElement).zIndex : '0',
     loading: document.querySelector('.permission-screen [aria-busy="true"]') !== null,
   }));
   expect(Number(layers.watermark)).toBeLessThan(Number(layers.content));
