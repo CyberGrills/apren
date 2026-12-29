@@ -11,7 +11,7 @@ test('directory pagination binds page size and offset after search mode', () => 
   assert.notEqual(end, -1, 'discovery route must follow directory route');
 
   const directoryRoute = app.slice(start, end);
-  assert.equal((directoryRoute.match(/LIMIT \\$5 OFFSET \\$6/g) ?? []).length, 2);
-  assert.equal((directoryRoute.match(/LIMIT \\$4 OFFSET \\$5/g) ?? []).length, 0);
-  assert.equal((directoryRoute.match(/\[kind, state, searchText, searchMode, pageSize, \(page - 1\) \* pageSize\]/g) ?? []).length, 2);
+  assert.equal(directoryRoute.split('LIMIT $5 OFFSET $6').length - 1, 2);
+  assert.equal(directoryRoute.split('LIMIT $4 OFFSET $5').length - 1, 0);
+  assert.equal(directoryRoute.split('[kind, state, searchText, searchMode, pageSize, (page - 1) * pageSize]').length - 1, 2);
 });
