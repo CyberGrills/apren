@@ -393,6 +393,26 @@ test('hotel candidate scan binds its batch limit as PostgreSQL bigint', () => {
   assert.ok(platformApi.includes('LIMIT $6::bigint'));
 });
 
+test('business name search exposes debounced external suggestions with keyboard and empty states', () => {
+  const explore = source('../../frontend/src/pages/public/ExplorePage.tsx');
+  const combobox = source('../../frontend/src/pages/public/BusinessNameCombobox.tsx');
+  const styles = source('../../frontend/src/styles/public.css');
+  assert.match(explore, /BusinessNameCombobox/);
+  assert.ok(combobox.includes('/discovery/search'));
+  assert.ok(combobox.includes('new AbortController()'));
+  assert.ok(combobox.includes('aria-autocomplete="list"'));
+  assert.ok(combobox.includes('aria-expanded={open && query.length >= 2}'));
+  assert.ok(combobox.includes('aria-busy={loading}'));
+  assert.ok(combobox.includes("event.key === 'ArrowDown'"));
+  assert.ok(combobox.includes("event.key === 'ArrowUp'"));
+  assert.ok(combobox.includes("event.key === 'Escape'"));
+  assert.ok(combobox.includes('role="listbox"'));
+  assert.ok(combobox.includes('role="option"'));
+  assert.ok(combobox.includes('No matching places found'));
+  assert.ok(combobox.includes('Searching business names'));
+  assert.ok(combobox.includes('not a 7EVEN listing'));
+  assert.ok(styles.includes('.explore-business-suggestions'));
+});
 test('customer bookings support mobile search and lifecycle filters without hiding reservation actions', () => {
   const bookings = source('../../frontend/src/pages/customer/BookingList.tsx');
   assert.match(bookings, /type BookingFilter = 'ALL' \| 'UPCOMING' \| 'PAST' \| 'CANCELLED'/);
