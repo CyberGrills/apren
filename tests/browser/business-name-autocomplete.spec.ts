@@ -54,7 +54,7 @@ test('business name autocomplete supports keyboard selection and no-results feed
   await input.press('Enter');
   await expect(input).toHaveValue('Kiniz Hotel');
   await expect(option).toBeHidden();
-  await expect(page).toHaveURL(/\\/explore$/);
+  await expect(page).toHaveURL(/explore$/);
 
   await input.fill('no-match');
   await expect(page.locator('.explore-business-suggestions-status')).toContainText('No matching places found.');
