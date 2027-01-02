@@ -145,20 +145,20 @@ export function BusinessNameCombobox({
           {currentResults && !loading && !error && suggestions.map((place, index) => {
             const location = [place.city, place.state].filter(Boolean).join(', ');
             return (
-              <button
-                  key={place.id}
-                  id={`${listId}-option-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={activeIndex === index}
-                  className="explore-business-suggestion"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => selectSuggestion(place)}
-                >
-                  <span>{place.name}</span>
-                  <small>{place.address || location || place.categoryLabel || 'External place result'}</small>
-                  <small className="explore-business-suggestion-source">External discovery · not a 7EVEN listing</small>
-              </button>
+              <div
+                key={place.id}
+                id={`${listId}-option-${index}`}
+                role="option"
+                aria-selected={activeIndex === index}
+                tabIndex={-1}
+                className="explore-business-suggestion"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => selectSuggestion(place)}
+              >
+                <span>{place.name}</span>
+                <small>{place.address || location || place.categoryLabel || 'External place result'}</small>
+                <small className="explore-business-suggestion-source">External discovery · not a 7EVEN listing</small>
+              </div>
             );
           })}
         </div>
